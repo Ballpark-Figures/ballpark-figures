@@ -413,9 +413,13 @@ the logo: the same right margin, and as far from the bottom as the logo is from 
 
 **The offer overlay** is a block of text in the BOTTOM-LEFT corner, opposite the QR:
 `python -m bpkfigures.text_overlay --row "1-2 Displates|26% off" --row "3+ Displates|36% off" --row "1/e|36.8%" --out footage/ad/overlay/offer_<name>.png`.
-One `--row` per line, `|` between columns (the columns line up), black Inter Bold with
-nothing behind it, the text drawn exactly as given. Black text vanishes over dark
-footage (a black shirt), so check it over the shot it will sit on.
+One `--row` per line, `|` between columns (the columns line up), black Inter Bold on a
+white tab that runs in from the frame's left edge (the user's call, 2026-12-02;
+`--no-panel` drops it), the text drawn exactly as given. Versions that cut into each
+other (with and without a line) mark the left-out line with a leading `~`: it is
+measured but not drawn, so the other lines and the tab stay put. Compare two such
+versions on their RGB channels: an RGBA difference only sees the alpha, which a solid
+tab makes equal.
 
 To swap a new version of an overlay into a clip already placed and timed, use
 Resolve's Replace edit rather than deleting and re-placing: playhead over the placed

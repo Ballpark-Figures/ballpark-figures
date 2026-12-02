@@ -12,11 +12,12 @@ the size of the frame, in the BOTTOM-LEFT corner opposite the QR overlay.
     the AD overlay's side margin (`ad_overlay.LOGO_RIGHT`) from the left edge, and the
     last line's bottom at the QR caption's bottom (`qr_overlay.QR_BOTTOM`).
     `--left`, `--bottom`, `--size` change it, in pixels of a 1920x1080 frame.
-  * VERSIONS THAT CUT INTO EACH OTHER keep the same number of rows: the block is
-    anchored at its BOTTOM, so a version with a line left out passes `--row ""` in
-    its place, and every other line stays exactly where it was (wheel-of-fortune's
-    `offer_displate.png` and `offer_displate_without_1e.png`, 2026-12-02).
-  * Black Inter Bold with nothing behind it, as the AD overlay.
+  * VERSIONS THAT CUT INTO EACH OTHER keep the same rows: a version with a line left
+    out passes that line with a leading `~` (`--row "~1/e|36.8%"`), which is measured
+    but not drawn, so every other line AND the white tab stay exactly as they were
+    (wheel-of-fortune's `offer_displate*.png`, 2026-12-02).
+  * Black Inter Bold on a white tab running in from the frame's left edge (the
+    user's call, 2026-12-02); `--no-panel` drops the tab.
   * DaVinci caches media by PATH: a changed overlay gets a NEW file name.
 """
 import argparse
@@ -32,22 +33,42 @@ TEXT_SIZE = 46
 LINE_GAP = 0.35        # extra space between lines, as a fraction of the text size
 COL_GAP = 0.9          # space between columns, as a fraction of the text size
 INK = (0, 0, 0, 255)
+# The white tab the text sits on (the user's call, 2026-12-02): it runs in from the
+# frame's LEFT edge, square there and rounded on its right end.
+PANEL = (255, 255, 255, 255)
+PANEL_PAD_X = 40       # last column's end to the tab's right end
+PANEL_PAD_Y = 26       # first line's top / last line's bottom to the tab's edge
+PANEL_RADIUS = 18
 
 
-def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size=TEXT_SIZE):
+def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size=TEXT_SIZE,
+          panel=True):
+    """`rows` are lines, `|` between columns. A row starting with `~` is laid out and
+    measured but NOT drawn, so a version without it keeps the same positions and the
+    same tab as the version with it."""
     s = width / 1920
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     font = _font(round(size * s))
-    cells = [r.split("|") for r in rows]
+    hidden = [r.startswith("~") for r in rows]
+    cells = [r.lstrip("~").split("|") for r in rows]
     ncol = max(len(c) for c in cells)
     colw = [max((draw.textbbox((0, 0), c[i], font=font)[2] for c in cells if len(c) > i),
                 default=0) for i in range(ncol)]
     asc, desc = font.getmetrics()
     step = (asc + desc) + LINE_GAP * size * s
-    # Lines share baselines; the last line's descender sits `bottom` above the frame edge.
-    base = height - bottom * s - desc - step * (len(cells) - 1)
+    # Lines share baselines; the block's bottom (the last line's descender, plus the
+    # tab's padding when there is a tab) sits `bottom` above the frame edge.
+    pad_y = PANEL_PAD_Y * s if panel else 0
+    base = height - bottom * s - pad_y - desc - step * (len(cells) - 1)
+    if panel:
+        right = left * s + sum(colw) + COL_GAP * size * s * (ncol - 1) + PANEL_PAD_X * s
+        top = base - asc - pad_y
+        r = PANEL_RADIUS * s
+        draw.rounded_rectangle((-2 * r, top, right, height - bottom * s), radius=r, fill=PANEL)
     for k, row in enumerate(cells):
+        if hidden[k]:
+            continue
         x = left * s
         for i, text in enumerate(row):
             draw.text((x, base + k * step), text, font=font, fill=INK, anchor="ls")
@@ -65,11 +86,12 @@ def main(argv=None):
     ap.add_argument("--left", type=float, default=LOGO_RIGHT)
     ap.add_argument("--bottom", type=float, default=QR_BOTTOM)
     ap.add_argument("--size", type=float, default=TEXT_SIZE)
+    ap.add_argument("--no-panel", action="store_true", help="no white tab behind the text")
     ap.add_argument("--preview", metavar="FRAME")
     ap.add_argument("--under", nargs="*", default=[], help="overlays to draw first in the preview")
     a = ap.parse_args(argv)
 
-    img = build(a.row, a.width, a.height, a.left, a.bottom, a.size)
+    img = build(a.row, a.width, a.height, a.left, a.bottom, a.size, not a.no_panel)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     img.save(a.out)
     print(f"[text_overlay] wrote {a.out} ({len(a.row)} lines)")
