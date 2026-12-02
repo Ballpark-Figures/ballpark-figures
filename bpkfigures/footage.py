@@ -170,9 +170,6 @@ def _work(r, files, timeline, segment=None, groups=None):
     return 0 if len(got) >= len(todo) else 1
 
 
-VO_TRACK = "VO"
-
-
 def _layout(tl):
     """[(kind, index, name, audio subtype)] for every track of a timeline."""
     out = []
@@ -198,14 +195,16 @@ def _main_timeline(proj, name):
 
 def _build_segment_timeline(proj, mp, name, main, items):
     """A new timeline `name` with MAIN's track layout (names, order, mono/stereo), so
-    a clip on its track N goes back onto the main timeline's track N, plus one more
-    audio track, `VO`, for a recording that overlaps the camera audio while it is cut.
+    a clip on its track N goes back onto the main timeline's track N. NO extra tracks:
+    a voiceover recorded for the segment goes on Voice like every other recording,
+    once the camera audio it replaces is deleted (the user's call, 2026-12-01).
     The clips go on V1/A1 in order.
 
     Learned by test (2026-12-01, Resolve 21): a timeline's last audio track cannot be
     deleted, but a track can be inserted at any index, so the layout is inserted in
     front of the default track, which is then deleted. Clips placed with a trackIndex
-    keep video and audio linked."""
+    keep video and audio linked. AppendToTimeline's `endFrame` is EXCLUSIVE: the
+    placed clip is endFrame - startFrame frames long."""
     tl = mp.CreateEmptyTimeline(name)
     if tl is None:
         return None
@@ -220,13 +219,11 @@ def _build_segment_timeline(proj, mp, name, main, items):
     tl.DeleteTrack("audio", na + 1)
     for n in range(1, na + 1):
         tl.SetTrackName("audio", n, main.GetTrackName("audio", n))
-    tl.AddTrack("audio", "mono")
-    tl.SetTrackName("audio", tl.GetTrackCount("audio"), VO_TRACK)
     rec = tl.GetStartFrame()
     infos = []
     for mpi in items:
         frames = int(mpi.GetClipProperty("Frames") or 0)
-        infos.append({"mediaPoolItem": mpi, "startFrame": 0, "endFrame": frames - 1,
+        infos.append({"mediaPoolItem": mpi, "startFrame": 0, "endFrame": frames,
                       "trackIndex": 1, "recordFrame": rec})
         rec += frames
     mp.AppendToTimeline(infos)
@@ -234,22 +231,16 @@ def _build_segment_timeline(proj, mp, name, main, items):
 
 
 def _check_segment(tl, main):
-    """Report whether the segment timeline still matches the main layout, and what is
-    still on its VO track (which has no counterpart in the main edit)."""
+    """Report every track where the segment timeline differs from the main one,
+    including a track the main timeline does not have."""
     seg = {(k, n): (nm, st) for k, n, nm, st in _layout(tl)}
-    bad = [f"{k} {n}: {seg.get((k, n))} here, {(nm, st)} in {main.GetName()!r}"
-           for k, n, nm, st in _layout(main) if seg.get((k, n)) != (nm, st)]
+    ref = {(k, n): (nm, st) for k, n, nm, st in _layout(main)}
+    bad = [f"{k} {n}: {seg.get((k, n))} here, {ref.get((k, n))} in {main.GetName()!r}"
+           for (k, n) in sorted(set(seg) | set(ref)) if seg.get((k, n)) != ref.get((k, n))]
     for line in bad:
         print(f"  LAYOUT {line}")
     if not bad:
         print(f"[footage] {tl.GetName()!r} has {main.GetName()!r}'s track layout")
-    for n in range(1, tl.GetTrackCount("audio") + 1):
-        if tl.GetTrackName("audio", n) == VO_TRACK:
-            left = tl.GetItemListInTrack("audio", n) or []
-            if left:
-                print(f"  {len(left)} clip(s) still on {VO_TRACK!r} (A{n}); move them onto "
-                      f"Voice before the segment goes into the main edit: "
-                      + ", ".join(x.GetName() for x in left))
 
 
 def _segment_timeline(proj, mp, name, files, pooled):
@@ -276,8 +267,8 @@ def _segment_timeline(proj, mp, name, files, pooled):
             if tl is None:
                 print(f"[footage] could not create timeline {name!r}")
                 return 1
-            print(f"[footage] created timeline {name!r} with {main.GetName()!r}'s tracks "
-                  f"and a {VO_TRACK!r} track, from {len(files)} clip(s), in order:")
+            print(f"[footage] created timeline {name!r} with {main.GetName()!r}'s tracks, "
+                  f"from {len(files)} clip(s), in order:")
             for f in files:
                 print(f"  {os.path.basename(f)}")
             _check_segment(tl, main)

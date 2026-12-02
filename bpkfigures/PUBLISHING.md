@@ -374,12 +374,11 @@ never on the main edit; the open timeline is put back.
 **The `Ad` timeline is built with the MAIN timeline's track layout** (Voice, SFX,
 Music, Music 2 and V1-V3, same order, same mono/stereo), so whatever sits on its
 track N goes back onto the main edit's track N, and the Voice track's Dialogue
-Leveler applies to your speech when it returns. The camera audio goes on Voice. A
-fifth track, **`VO`**, holds a voiceover recorded for the ad while it still overlaps
-the camera audio; as the camera audio is cut away, move each finished piece of VO up
-onto Voice. **`VO` must be empty before the ad goes into the main edit.** Every run
-of the command checks both, and prints a `LAYOUT` line for any track that no longer
-matches and the clips still on `VO`. How Resolve matches tracks when a timeline is
+Leveler applies to your speech when it returns. The camera audio goes on Voice, and
+so does any voiceover recorded for the ad: delete the camera audio where the
+voiceover replaces it, as on the main timeline. **No extra tracks** (the user's call,
+2026-12-01). Every run of the command checks the layout and prints a `LAYOUT` line
+for any track that differs from the main timeline, including one it does not have. How Resolve matches tracks when a timeline is
 pasted or decomposed into another is NOT yet verified (the scripting API can do
 neither); check where everything lands the first time. Re-run it after adding stock or
 logos: only new files are imported, and only new top-level clips are appended. Cut the
