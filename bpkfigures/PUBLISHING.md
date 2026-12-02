@@ -408,8 +408,19 @@ Resolve caches media by path.
 **The QR overlay** is a second transparent PNG, for while the read mentions the code:
 `python -m bpkfigures.qr_overlay <url> --caption "<text>" --out footage/ad/overlay/qr_<name>.png`.
 A black code on a white square (the quiet zone scanners need) with a black Inter Bold
-caption under it, right-aligned with the AD overlay's logo and just under it, so the
-two show together. It goes on Video 3 above the AD overlay. The code comes from macOS
+caption under it, in the BOTTOM-RIGHT corner (the user's call, 2026-12-02), mirroring
+the logo: the same right margin, and as far from the bottom as the logo is from the top.
+
+**The offer overlay** is a block of text in the BOTTOM-LEFT corner, opposite the QR:
+`python -m bpkfigures.text_overlay --row "1-2 Displates|26% off" --row "3+ Displates|36% off" --row "1/e|36.8%" --out footage/ad/overlay/offer_<name>.png`.
+One `--row` per line, `|` between columns (the columns line up), black Inter Bold with
+nothing behind it, the text drawn exactly as given. Black text vanishes over dark
+footage (a black shirt), so check it over the shot it will sit on.
+
+To swap a new version of an overlay into a clip already placed and timed, use
+Resolve's Replace edit rather than deleting and re-placing: playhead over the placed
+clip, the new PNG in the source viewer, **F11** (keeps the placed clip's length). Not
+checked against the Resolve 21 manual. The code comes from macOS
 Core Image (`bpkfigures/qr_png.swift`), so it runs on the Macs only. Check a new one
 scans: it should read back as its URL (wheel-of-fortune's filler,
 `qr_displate_filler.png`, decodes to `https://displate.com`).
