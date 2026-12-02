@@ -1216,6 +1216,15 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
   to a file. Pair the launch with a `tail -F` line — capital `-F`, because a
   backgrounded job creates its log *after* the shell forks and `-f` loses that
   race and exits.
+- **A long run the AGENT starts logs its FULL output, progress lines included, to a
+  file. Never filter what a run prints; filter only when READING the log.** A
+  `| grep` on the run itself (to keep the agent's own reading short) throws the
+  progress lines away for good, so "how far along is it?" has no answer until it
+  ends. Write each step's start, end and exit status to the same log. (Bit us
+  2026-12-02, minesweeper: a 1.1-million-guess table was started behind a grep
+  that kept only the final line; asked for progress half an hour in, the agent
+  could only say "still computing". The user: "I would have assumed that if I
+  handed them to you, you'd be able to track progress".)
 - **Assume the machine reboots under you.** Windows Update restarts outside
   active hours. A Scheduled Task pointing at a resume script turns that from a
   lost night into a few lost minutes; pausing updates expires and gets forgotten,
