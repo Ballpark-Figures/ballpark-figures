@@ -1,6 +1,6 @@
 """Import a tree's FOOTAGE (non-manim clips) into its own DaVinci project.
 
-    python -m bpkfigures.footage <tree-dir> [--timeline] [--switch] [--dry-run]
+    python -m bpkfigures.footage <tree-dir> [--segment NAME] [--timeline] [--switch] [--dry-run]
 
 `<tree-dir>` is an animations tree: a video's `animations/` or its `bonus/`. Its
 footage folder is `<repo>/footage/` for `animations/` (the long-standing place for
@@ -22,6 +22,21 @@ why recordings are named `A_intro.mov`, `B_wordle.mov`, ...: the letter IS the o
     survives the round trip is untested).
   * `--dry-run` lists what it would import and append, and opens no connection.
 
+SEGMENTS (`--segment ad`): a self-contained piece of the edit, such as a sponsor read,
+kept in `footage/<segment>/` and kept OFF the main timeline:
+
+    footage/ad/A_intro.mov  B_....mov     the recorded clips, in play order
+    footage/ad/stock/  footage/ad/logos/  supporting media, any type, any folders
+
+  * Everything is imported into a `<Segment>` bin (`Ad`), each subfolder into a sub-bin
+    of the same name (`Ad/stock`, `Ad/logos`). Images and audio count, not only video.
+  * `--timeline` appends the TOP-LEVEL clips, in name order, to a timeline of the
+    segment's own name (`Ad`), created if missing, never to the main edit. The open
+    timeline is put back afterwards. Drop that timeline into the main one where the
+    segment plays (the API cannot insert mid-timeline), or copy its clips across.
+  * A segment run never touches the top level of `footage/` (the talking heads), and a
+    plain run never looks inside a subfolder, so the two never mix.
+
 One connection, one pass: everything is read, done and reported in a single run
 (see CLAUDE.md § Scripting the user's open DaVinci project).
 """
@@ -32,6 +47,9 @@ import sys
 from bpkfigures import davinci
 
 VIDEO_EXTS = (".mov", ".mp4", ".m4v", ".mxf")
+# A segment's supporting media may be stock stills, logos or audio as well as video.
+MEDIA_EXTS = VIDEO_EXTS + (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".psd", ".svg",
+                           ".wav", ".mp3", ".aif", ".aiff", ".m4a")
 BIN = "Footage"
 
 
@@ -61,7 +79,31 @@ def clips(fdir):
     return out
 
 
-def _work(r, files, timeline):
+def segment_media(sdir):
+    """{subfolder relative to the segment ('' = top level): [files in name order]}."""
+    if not os.path.isdir(sdir):
+        raise SystemExit(f"no segment folder: {sdir}")
+    out = {}
+    for d, subs, files in os.walk(sdir):
+        subs[:] = sorted(x for x in subs if not x.startswith("."))
+        got = [os.path.join(d, f) for f in sorted(files)
+               if not f.startswith(".") and os.path.splitext(f)[1].lower() in MEDIA_EXTS]
+        if got:
+            rel = os.path.relpath(d, sdir)
+            out["" if rel == "." else rel.replace(os.sep, "/")] = got
+    if not out:
+        raise SystemExit(f"no media in {sdir}")
+    return out
+
+
+def _sub_bin(mp, parent, name):
+    for sub in parent.GetSubFolderList() or []:
+        if sub.GetName() == name:
+            return sub
+    return mp.AddSubFolder(parent, name) or parent
+
+
+def _work(r, files, timeline, segment=None, groups=None):
     proj = r.GetProjectManager().GetCurrentProject()
     mp = proj.GetMediaPool()
 
@@ -72,21 +114,35 @@ def _work(r, files, timeline):
             if p:
                 pooled[os.path.abspath(p)] = c
 
+    # (sub-bin path, files): the one Footage bin, or a segment's bin and its sub-bins.
+    plan = list(groups.items()) if segment else [("", files)]
+    top = davinci._get_or_make_bin(mp, segment.title() if segment else BIN)
     new = [f for f in files if f not in pooled]
     if new:
         prev = mp.GetCurrentFolder()
-        mp.SetCurrentFolder(davinci._get_or_make_bin(mp, BIN))
-        for item in mp.ImportMedia(new) or []:
-            pooled[os.path.abspath(davinci._clip_path(item))] = item
+        for rel, fs in plan:
+            todo = [f for f in fs if f not in pooled]
+            if not todo:
+                continue
+            b = top
+            for part in [p for p in rel.split("/") if p]:
+                b = _sub_bin(mp, b, part)
+            mp.SetCurrentFolder(b)
+            for item in mp.ImportMedia(todo) or []:
+                pooled[os.path.abspath(davinci._clip_path(item))] = item
         if prev:
             mp.SetCurrentFolder(prev)
-    for f in files:
-        tag = "imported" if f in new else "already in pool"
-        if f not in pooled:
-            tag = "IMPORT FAILED"
-        print(f"  {os.path.basename(f):32s} {tag}")
+    for rel, fs in plan:
+        for f in fs:
+            tag = "imported" if f in new else "already in pool"
+            if f not in pooled:
+                tag = "IMPORT FAILED"
+            name = os.path.basename(f) if not rel else f"{rel}/{os.path.basename(f)}"
+            print(f"  {name:40s} {tag}")
     if not timeline:
         return 0 if all(f in pooled for f in files) else 1
+    if segment:
+        return _segment_timeline(proj, mp, segment.title(), groups.get("", []), pooled)
 
     tl = proj.GetCurrentTimeline()
     if tl is None:
@@ -114,6 +170,47 @@ def _work(r, files, timeline):
     return 0 if len(got) >= len(todo) else 1
 
 
+def _segment_timeline(proj, mp, name, files, pooled):
+    """Append the segment's unplaced top-level clips, in name order, to the timeline
+    called `name` (created if missing); then put back the timeline that was open."""
+    files = [f for f in files if f in pooled]
+    if not files:
+        print(f"[footage] no top-level clips to put on {name!r}")
+        return 0
+    prev = proj.GetCurrentTimeline()
+    tl = None
+    for i in range(1, proj.GetTimelineCount() + 1):
+        t = proj.GetTimelineByIndex(i)
+        if t and t.GetName() == name:
+            tl = t
+    try:
+        if tl is None:
+            if mp.CreateTimelineFromClips(name, [pooled[f] for f in files]) is None:
+                print(f"[footage] could not create timeline {name!r}")
+                return 1
+            print(f"[footage] created timeline {name!r} from {len(files)} clip(s), in order:")
+            for f in files:
+                print(f"  {os.path.basename(f)}")
+            return 0
+        proj.SetCurrentTimeline(tl)
+        placed = davinci._timeline_sources(tl)
+        todo = [f for f in files if f not in placed]
+        if not todo:
+            print(f"[footage] every clip is already on {name!r}")
+            return 0
+        last_placed = max((f for f in files if f in placed), default=None)
+        for f in todo:
+            if last_placed and f < last_placed:
+                print(f"  NOTE {os.path.basename(f)} sorts before {os.path.basename(last_placed)}, "
+                      f"which is already placed; it goes at the END, move it by hand")
+        got = mp.AppendToTimeline([pooled[f] for f in todo]) or []
+        print(f"[footage] appended {len(got)} of {len(todo)} clip(s) to {name!r}")
+        return 0 if len(got) >= len(todo) else 1
+    finally:
+        if prev is not None:
+            proj.SetCurrentTimeline(prev)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("tree", help="the animations tree: <video>/animations or <video>/bonus")
@@ -121,17 +218,34 @@ def main(argv=None):
                     help="also append unplaced clips, in name order, to the open timeline")
     ap.add_argument("--switch", action="store_true",
                     help="open the tree's project if another is open, then reopen it")
+    ap.add_argument("--segment", metavar="NAME",
+                    help="work on footage/NAME/ (e.g. ad): its own bin and its own timeline")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
 
     tree = os.path.abspath(a.tree)
     project = davinci.project_for_tree(tree, repo_root(tree))
-    files = [os.path.abspath(f) for f in clips(footage_dir(tree))]
-    print(f"[footage] {len(files)} clip(s) in {footage_dir(tree)} -> project {project!r}, bin {BIN!r}")
-    if a.dry_run:
-        for f in files:
-            print(f"  {os.path.basename(f)}")
-        return 0
+    groups = None
+    if a.segment:
+        sdir = os.path.join(footage_dir(tree), a.segment)
+        groups = {rel: [os.path.abspath(f) for f in fs]
+                  for rel, fs in segment_media(sdir).items()}
+        files = [f for fs in groups.values() for f in fs]
+        print(f"[footage] segment {a.segment!r}: {len(files)} file(s) in {sdir} -> project "
+              f"{project!r}, bin {a.segment.title()!r}, timeline {a.segment.title()!r}")
+        if a.dry_run:
+            for rel, fs in groups.items():
+                print(f"  {rel or '(top level: the timeline clips)'}")
+                for f in fs:
+                    print(f"    {os.path.basename(f)}")
+            return 0
+    else:
+        files = [os.path.abspath(f) for f in clips(footage_dir(tree))]
+        print(f"[footage] {len(files)} clip(s) in {footage_dir(tree)} -> project {project!r}, bin {BIN!r}")
+        if a.dry_run:
+            for f in files:
+                print(f"  {os.path.basename(f)}")
+            return 0
 
     r = davinci.get_resolve()
     if r is None:
@@ -139,14 +253,14 @@ def main(argv=None):
         return 1
     open_name = davinci.open_project_name(r)
     if open_name == project:
-        return _work(r, files, a.timeline)
+        return _work(r, files, a.timeline, a.segment, groups)
     if not a.switch:
         print(f"[footage] {open_name!r} is open, not {project!r}; open it (or pass --switch)")
         return 1
     with davinci.in_project(project, r) as ok:
         if not ok:
             return 1
-        return _work(r, files, a.timeline)
+        return _work(r, files, a.timeline, a.segment, groups)
 
 
 if __name__ == "__main__":

@@ -359,6 +359,23 @@ each into a `Footage` bin. `--timeline` appends every clip not yet on the open
 timeline to its end, in NAME order (so name segments `A_...`, `B_...`). A clip already
 imported or placed is left alone, so it is safe to re-run after adding one.
 
+**A sponsor read (or any self-contained segment) is a SEGMENT**, kept apart from the
+talking heads and built on its own timeline:
+
+    <video>/footage/ad/A_....mov, B_....mov   the recorded clips, letter = play order
+    <video>/footage/ad/stock/                 stock footage (any media type)
+    <video>/footage/ad/logos/                 the sponsor's logos, QR code, etc.
+
+`python -m bpkfigures.footage animations --segment ad --timeline` (from the video root)
+imports everything into an `Ad` bin (sub-bins `Ad/stock`, `Ad/logos`, one per
+subfolder) and puts the top-level clips, in name order, on a timeline called `Ad`,
+never on the main edit; the open timeline is put back. Re-run it after adding stock or
+logos: only new files are imported, and only new top-level clips are appended. Cut the
+ad on the `Ad` timeline, then drag that timeline from the Media Pool into the main
+edit where the read plays (it lands as one nested clip; Resolve can also decompose it
+in place). First used for wheel-of-fortune's Displate read (2026-12-01); the Wordle
+80,000 Hours read was animated scenes, no footage.
+
 ### Bonus video graphics — `edit_clips_bonus/` and the `Bonus` bin
 Bonus graphics (see `CLAUDE.md` § Bonus graphics) are `@still` PNGs rendered from
 `<video>/bonus/scenes/` with `render 01<letter> --stills`. They stage into
