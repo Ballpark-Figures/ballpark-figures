@@ -405,6 +405,15 @@ placed 5 s long and the scripting API cannot lengthen it. `--preview <frame.png>
 writes it over a frame to look at first. A changed overlay gets a NEW file name, since
 Resolve caches media by path.
 
+**The QR overlay** is a second transparent PNG, for while the read mentions the code:
+`python -m bpkfigures.qr_overlay <url> --caption "<text>" --out footage/ad/overlay/qr_<name>.png`.
+A black code on a white square (the quiet zone scanners need) with a black Inter Bold
+caption under it, right-aligned with the AD overlay's logo and just under it, so the
+two show together. It goes on Video 3 above the AD overlay. The code comes from macOS
+Core Image (`bpkfigures/qr_png.swift`), so it runs on the Macs only. Check a new one
+scans: it should read back as its URL (wheel-of-fortune's filler,
+`qr_displate_filler.png`, decodes to `https://displate.com`).
+
 ### Bonus video graphics — `edit_clips_bonus/` and the `Bonus` bin
 Bonus graphics (see `CLAUDE.md` § Bonus graphics) are `@still` PNGs rendered from
 `<video>/bonus/scenes/` with `render 01<letter> --stills`. They stage into
