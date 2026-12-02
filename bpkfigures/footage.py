@@ -170,14 +170,98 @@ def _work(r, files, timeline, segment=None, groups=None):
     return 0 if len(got) >= len(todo) else 1
 
 
+VO_TRACK = "VO"
+
+
+def _layout(tl):
+    """[(kind, index, name, audio subtype)] for every track of a timeline."""
+    out = []
+    for kind in ("video", "audio"):
+        for n in range(1, tl.GetTrackCount(kind) + 1):
+            out.append((kind, n, tl.GetTrackName(kind, n),
+                        tl.GetTrackSubType(kind, n) if kind == "audio" else ""))
+    return out
+
+
+def _main_timeline(proj, name):
+    """The timeline the segment goes back into: the open one, unless that IS the
+    segment's, then the project's first other timeline."""
+    cur = proj.GetCurrentTimeline()
+    if cur is not None and cur.GetName() != name:
+        return cur
+    for i in range(1, proj.GetTimelineCount() + 1):
+        t = proj.GetTimelineByIndex(i)
+        if t and t.GetName() != name:
+            return t
+    return None
+
+
+def _build_segment_timeline(proj, mp, name, main, items):
+    """A new timeline `name` with MAIN's track layout (names, order, mono/stereo), so
+    a clip on its track N goes back onto the main timeline's track N, plus one more
+    audio track, `VO`, for a recording that overlaps the camera audio while it is cut.
+    The clips go on V1/A1 in order.
+
+    Learned by test (2026-12-01, Resolve 21): a timeline's last audio track cannot be
+    deleted, but a track can be inserted at any index, so the layout is inserted in
+    front of the default track, which is then deleted. Clips placed with a trackIndex
+    keep video and audio linked."""
+    tl = mp.CreateEmptyTimeline(name)
+    if tl is None:
+        return None
+    proj.SetCurrentTimeline(tl)
+    for n in range(2, main.GetTrackCount("video") + 1):
+        tl.AddTrack("video")
+    for n in range(1, main.GetTrackCount("video") + 1):
+        tl.SetTrackName("video", n, main.GetTrackName("video", n))
+    na = main.GetTrackCount("audio")
+    for n in range(1, na + 1):
+        tl.AddTrack("audio", {"audioType": main.GetTrackSubType("audio", n), "index": n})
+    tl.DeleteTrack("audio", na + 1)
+    for n in range(1, na + 1):
+        tl.SetTrackName("audio", n, main.GetTrackName("audio", n))
+    tl.AddTrack("audio", "mono")
+    tl.SetTrackName("audio", tl.GetTrackCount("audio"), VO_TRACK)
+    rec = tl.GetStartFrame()
+    infos = []
+    for mpi in items:
+        frames = int(mpi.GetClipProperty("Frames") or 0)
+        infos.append({"mediaPoolItem": mpi, "startFrame": 0, "endFrame": frames - 1,
+                      "trackIndex": 1, "recordFrame": rec})
+        rec += frames
+    mp.AppendToTimeline(infos)
+    return tl
+
+
+def _check_segment(tl, main):
+    """Report whether the segment timeline still matches the main layout, and what is
+    still on its VO track (which has no counterpart in the main edit)."""
+    seg = {(k, n): (nm, st) for k, n, nm, st in _layout(tl)}
+    bad = [f"{k} {n}: {seg.get((k, n))} here, {(nm, st)} in {main.GetName()!r}"
+           for k, n, nm, st in _layout(main) if seg.get((k, n)) != (nm, st)]
+    for line in bad:
+        print(f"  LAYOUT {line}")
+    if not bad:
+        print(f"[footage] {tl.GetName()!r} has {main.GetName()!r}'s track layout")
+    for n in range(1, tl.GetTrackCount("audio") + 1):
+        if tl.GetTrackName("audio", n) == VO_TRACK:
+            left = tl.GetItemListInTrack("audio", n) or []
+            if left:
+                print(f"  {len(left)} clip(s) still on {VO_TRACK!r} (A{n}); move them onto "
+                      f"Voice before the segment goes into the main edit: "
+                      + ", ".join(x.GetName() for x in left))
+
+
 def _segment_timeline(proj, mp, name, files, pooled):
     """Append the segment's unplaced top-level clips, in name order, to the timeline
-    called `name` (created if missing); then put back the timeline that was open."""
+    called `name` (created if missing, with the main timeline's track layout); then
+    put back the timeline that was open."""
     files = [f for f in files if f in pooled]
     if not files:
         print(f"[footage] no top-level clips to put on {name!r}")
         return 0
     prev = proj.GetCurrentTimeline()
+    main = _main_timeline(proj, name)
     tl = None
     for i in range(1, proj.GetTimelineCount() + 1):
         t = proj.GetTimelineByIndex(i)
@@ -185,13 +269,21 @@ def _segment_timeline(proj, mp, name, files, pooled):
             tl = t
     try:
         if tl is None:
-            if mp.CreateTimelineFromClips(name, [pooled[f] for f in files]) is None:
+            if main is None:
+                print("[footage] no main timeline to copy the track layout from")
+                return 1
+            tl = _build_segment_timeline(proj, mp, name, main, [pooled[f] for f in files])
+            if tl is None:
                 print(f"[footage] could not create timeline {name!r}")
                 return 1
-            print(f"[footage] created timeline {name!r} from {len(files)} clip(s), in order:")
+            print(f"[footage] created timeline {name!r} with {main.GetName()!r}'s tracks "
+                  f"and a {VO_TRACK!r} track, from {len(files)} clip(s), in order:")
             for f in files:
                 print(f"  {os.path.basename(f)}")
+            _check_segment(tl, main)
             return 0
+        if main is not None:
+            _check_segment(tl, main)
         proj.SetCurrentTimeline(tl)
         placed = davinci._timeline_sources(tl)
         todo = [f for f in files if f not in placed]

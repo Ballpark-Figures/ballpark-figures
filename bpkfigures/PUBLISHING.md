@@ -369,7 +369,19 @@ talking heads and built on its own timeline:
 `python -m bpkfigures.footage animations --segment ad --timeline` (from the video root)
 imports everything into an `Ad` bin (sub-bins `Ad/stock`, `Ad/logos`, one per
 subfolder) and puts the top-level clips, in name order, on a timeline called `Ad`,
-never on the main edit; the open timeline is put back. Re-run it after adding stock or
+never on the main edit; the open timeline is put back.
+
+**The `Ad` timeline is built with the MAIN timeline's track layout** (Voice, SFX,
+Music, Music 2 and V1-V3, same order, same mono/stereo), so whatever sits on its
+track N goes back onto the main edit's track N, and the Voice track's Dialogue
+Leveler applies to your speech when it returns. The camera audio goes on Voice. A
+fifth track, **`VO`**, holds a voiceover recorded for the ad while it still overlaps
+the camera audio; as the camera audio is cut away, move each finished piece of VO up
+onto Voice. **`VO` must be empty before the ad goes into the main edit.** Every run
+of the command checks both, and prints a `LAYOUT` line for any track that no longer
+matches and the clips still on `VO`. How Resolve matches tracks when a timeline is
+pasted or decomposed into another is NOT yet verified (the scripting API can do
+neither); check where everything lands the first time. Re-run it after adding stock or
 logos: only new files are imported, and only new top-level clips are appended. Cut the
 ad on the `Ad` timeline, then drag that timeline from the Media Pool into the main
 edit where the read plays (it lands as one nested clip; Resolve can also decompose it
