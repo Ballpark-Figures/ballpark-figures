@@ -1127,6 +1127,21 @@ beside the source's entry.
   rounds whose call order the LLM reader had marked inferred. The user found it by opening
   one recap.)
 
+## Anything built to go BACK INTO an existing structure is checked against its return trip (agent)
+A timeline cut separately and moved into the main edit, a file merged back, a generated
+piece slotted into a pipeline: it is not done until it will fit where it returns.
+- **Before building it, read the structure it goes back into** (the main timeline's
+  tracks, the file's format, the pipeline's inputs) and build to match.
+- **Match it EXACTLY, and add nothing it does not have without asking.** An extra track,
+  field or column "to make the work easier" is a mismatch you invented.
+- **The handoff names where it goes back and how that was checked**, or says plainly that
+  it was not checked.
+- The tell: the plan says "then move it into X", and nothing in the plan has looked at X.
+- (Bit us 2026-12-01, wheel-of-fortune's Displate ad: the `Ad` timeline was made with
+  DaVinci's default tracks, so moved back, the voiceover would have landed on SFX without
+  the Voice track's Dialogue Leveler. The fix then added a fifth `VO` track the main
+  timeline does not have. The user caught both.)
+
 ## Long-running jobs (agent)
 - **THE USER RUNS THE COMPUTATIONS — build the machinery, hand over the command, whatever
   you estimate it will cost.** The agent writes the primitives, the gate and the search,
