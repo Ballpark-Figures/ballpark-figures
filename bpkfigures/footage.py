@@ -31,8 +31,9 @@ kept in `footage/<segment>/` and kept OFF the main timeline:
   * Everything is imported into a `<Segment>` bin (`Ad`), each subfolder into a sub-bin
     of the same name (`Ad/stock`, `Ad/logos`). Images and audio count, not only video.
   * `--timeline` appends the TOP-LEVEL clips, in name order, to a timeline of the
-    segment's own name (`Ad`), created if missing, never to the main edit. The open
-    timeline is put back afterwards. Drop that timeline into the main one where the
+    segment's own name (`Ad`), created if missing, never to the main edit. On later
+    runs only clips NEW to the Media Pool are appended: one taken off the timeline in
+    the edit stays off. The open timeline is put back afterwards. Drop that timeline into the main one where the
     segment plays (the API cannot insert mid-timeline), or copy its clips across.
   * A segment run never touches the top level of `footage/` (the talking heads), and a
     plain run never looks inside a subfolder, so the two never mix.
@@ -48,7 +49,7 @@ from bpkfigures import davinci
 
 VIDEO_EXTS = (".mov", ".mp4", ".m4v", ".mxf")
 # A segment's supporting media may be stock stills, logos or audio as well as video.
-MEDIA_EXTS = VIDEO_EXTS + (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".psd", ".svg",
+MEDIA_EXTS = VIDEO_EXTS + (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".psd",
                            ".wav", ".mp3", ".aif", ".aiff", ".m4a")
 BIN = "Footage"
 
@@ -142,7 +143,7 @@ def _work(r, files, timeline, segment=None, groups=None):
     if not timeline:
         return 0 if all(f in pooled for f in files) else 1
     if segment:
-        return _segment_timeline(proj, mp, segment.title(), groups.get("", []), pooled)
+        return _segment_timeline(proj, mp, segment.title(), groups.get("", []), pooled, set(new))
 
     tl = proj.GetCurrentTimeline()
     if tl is None:
@@ -243,7 +244,7 @@ def _check_segment(tl, main):
         print(f"[footage] {tl.GetName()!r} has {main.GetName()!r}'s track layout")
 
 
-def _segment_timeline(proj, mp, name, files, pooled):
+def _segment_timeline(proj, mp, name, files, pooled, new=()):
     """Append the segment's unplaced top-level clips, in name order, to the timeline
     called `name` (created if missing, with the main timeline's track layout); then
     put back the timeline that was open."""
@@ -276,10 +277,17 @@ def _segment_timeline(proj, mp, name, files, pooled):
         if main is not None:
             _check_segment(tl, main)
         proj.SetCurrentTimeline(tl)
+        # Only clips imported in THIS run are placed. A clip already in the pool but
+        # not on the timeline was taken off it by hand during the edit, and a re-run
+        # must never put it back (2026-12-02: one did, appending C_Unboxing again).
         placed = davinci._timeline_sources(tl)
-        todo = [f for f in files if f not in placed]
+        todo = [f for f in files if f in new and f not in placed]
+        off = [f for f in files if f not in new and f not in placed]
+        if off:
+            print(f"  left off {name!r} (removed in the edit, not re-added): "
+                  + ", ".join(os.path.basename(f) for f in off))
         if not todo:
-            print(f"[footage] every clip is already on {name!r}")
+            print(f"[footage] no new clips for {name!r}")
             return 0
         last_placed = max((f for f in files if f in placed), default=None)
         for f in todo:

@@ -378,7 +378,16 @@ Leveler applies to your speech when it returns. The camera audio goes on Voice, 
 so does any voiceover recorded for the ad: delete the camera audio where the
 voiceover replaces it, as on the main timeline. **No extra tracks** (the user's call,
 2026-12-01). Every run of the command checks the layout and prints a `LAYOUT` line
-for any track that differs from the main timeline, including one it does not have. How Resolve matches tracks when a timeline is
+for any track that differs from the main timeline, including one it does not have.
+Re-runs only append clips new to the Media Pool; a clip taken off `Ad` stays off.
+
+**The "AD" + sponsor-logo overlay** is one transparent PNG from
+`python -m bpkfigures.ad_overlay <logo.png> --out footage/ad/overlay/ad_overlay.png`
+(from the video root): "AD" top-left, the logo top-right, each on a translucent navy
+box, Inter Bold white. Give it the sponsor's LIGHT logo on a transparent background
+(Displate's `logo_plain_wallwhite.png`). Re-run the footage command to import it into
+`Ad/overlay`, put it on Video 2 of `Ad`, and stretch it over the whole read.
+`--preview <frame.png>` writes it over a frame to look at first. How Resolve matches tracks when a timeline is
 pasted or decomposed into another is NOT yet verified (the scripting API can do
 neither); check where everything lands the first time. Re-run it after adding stock or
 logos: only new files are imported, and only new top-level clips are appended. Cut the
