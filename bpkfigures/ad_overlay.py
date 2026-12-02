@@ -6,12 +6,14 @@ top-right, as one transparent PNG the size of the frame.
 Put the PNG on Video 2 of the `Ad` timeline (see PUBLISHING.md § Footage), stretched
 over the whole read. A new sponsor is a new run with their logo; nothing else changes.
 
-  * The logo should be a transparent PNG in a LIGHT colour (Displate's
-    `logo_plain_wallwhite.png`): each corner sits on a translucent navy box, so a dark
-    logo would vanish. `--logo-height` sizes it; its width follows.
-  * Text is Inter Bold (the brand `FONT`), white; the box is `BOARD_NAVY`. Every size
-    is in pixels of a 1920x1080 frame and scales with `--width`.
+  * The look (the user's call, 2026-12-02): black Inter Bold text and the logo, with
+    NOTHING behind them, so the logo should be a transparent PNG in BLACK (Displate's
+    `logo_plain_black.png`). The two share one height and one vertical centre.
+  * Every size is in pixels of a 1920x1080 frame and scales with `--width`;
+    `--logo-height` sizes the logo, its width follows.
   * `--preview <frame.png>` also writes the overlay composited over a frame, to look at.
+  * DaVinci caches media by PATH: when replacing an overlay already in the edit, write
+    it under a NEW file name (PUBLISHING.md § Scripting the user's open DaVinci project).
 """
 import argparse
 import os
@@ -19,16 +21,11 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-from bpkfigures.style import BOARD_NAVY
-
 # Layout, in pixels of a 1920-wide frame.
-MARGIN = 40          # frame edge to box edge
-PAD_X, PAD_Y = 22, 14
-RADIUS = 14
-TEXT_SIZE = 40       # "AD"
-LOGO_HEIGHT = 40
-BOX_ALPHA = 0.72
-TEXT_COLOR = (255, 255, 255, 255)
+MARGIN = 48          # frame edge to the text / logo
+TEXT_SIZE = 56       # "AD"
+LOGO_HEIGHT = 52
+TEXT_COLOR = (0, 0, 0, 255)
 FONT_FILES = ("Inter-Bold.otf", "Inter-Bold.ttf")
 FONT_DIRS = (os.path.expanduser("~/Library/Fonts"), "/Library/Fonts",
              "/usr/share/fonts", os.path.expanduser("~/.local/share/fonts"))
@@ -43,40 +40,29 @@ def _font(size):
     raise SystemExit("Inter Bold not found; install Inter (the brand font)")
 
 
-def _box(draw, x0, y0, w, h, s):
-    r, g, b = (int(BOARD_NAVY.to_hex()[i:i + 2], 16) for i in (1, 3, 5))
-    draw.rounded_rectangle((x0, y0, x0 + w, y0 + h), radius=RADIUS * s,
-                           fill=(r, g, b, round(255 * BOX_ALPHA)))
-
-
 def build(logo_path, width=1920, height=1080, label="AD", logo_height=LOGO_HEIGHT):
     s = width / 1920
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    m, px, py = MARGIN * s, PAD_X * s, PAD_Y * s
+    m = MARGIN * s
 
     font = _font(round(TEXT_SIZE * s))
     l, t, r, b = draw.textbbox((0, 0), label, font=font)
-    tw, th = r - l, b - t
-    inner = max(th, logo_height * s)            # both boxes share one height
-    bh = inner + 2 * py
-    _box(draw, m, m, tw + 2 * px, bh, s)
-    draw.text((m + px - l, m + (bh - th) / 2 - t), label, font=font, fill=TEXT_COLOR)
+    th = b - t
+    lh = round(logo_height * s)
+    row = max(th, lh)                            # both centred on one line
+    draw.text((m - l, m + (row - th) / 2 - t), label, font=font, fill=TEXT_COLOR)
 
     logo = Image.open(logo_path).convert("RGBA")
     logo = logo.crop(logo.getbbox())
-    lh = round(logo_height * s)
     logo = logo.resize((round(logo.width * lh / logo.height), lh), Image.LANCZOS)
-    bw = logo.width + 2 * px
-    x0 = width - m - bw
-    _box(draw, x0, m, bw, bh, s)
-    img.alpha_composite(logo, (round(x0 + px), round(m + (bh - lh) / 2)))
+    img.alpha_composite(logo, (round(width - m - logo.width), round(m + (row - lh) / 2)))
     return img
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("logo", help="the sponsor's logo: a transparent, light-coloured PNG")
+    ap.add_argument("logo", help="the sponsor's logo: a transparent PNG in black")
     ap.add_argument("--out", required=True, help="where to write the overlay PNG")
     ap.add_argument("--label", default="AD")
     ap.add_argument("--width", type=int, default=1920)

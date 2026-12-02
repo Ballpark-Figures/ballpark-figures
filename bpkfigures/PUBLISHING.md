@@ -381,20 +381,24 @@ voiceover replaces it, as on the main timeline. **No extra tracks** (the user's 
 for any track that differs from the main timeline, including one it does not have.
 Re-runs only append clips new to the Media Pool; a clip taken off `Ad` stays off.
 
+Re-run it after adding stock or logos: only new files are imported. Cut the ad on the
+`Ad` timeline, then drag that timeline from the Media Pool into the main edit where the
+read plays (it lands as one nested clip; Resolve can also decompose it in place). How
+Resolve matches tracks when a timeline is pasted or decomposed into another is NOT yet
+verified (the scripting API can do neither); check where everything lands the first
+time. First used for wheel-of-fortune's Displate read (2026-12-01); the Wordle 80,000
+Hours read was animated scenes, no footage.
+
 **The "AD" + sponsor-logo overlay** is one transparent PNG from
-`python -m bpkfigures.ad_overlay <logo.png> --out footage/ad/overlay/ad_overlay.png`
-(from the video root): "AD" top-left, the logo top-right, each on a translucent navy
-box, Inter Bold white. Give it the sponsor's LIGHT logo on a transparent background
-(Displate's `logo_plain_wallwhite.png`). Re-run the footage command to import it into
-`Ad/overlay`, put it on Video 2 of `Ad`, and stretch it over the whole read.
-`--preview <frame.png>` writes it over a frame to look at first. How Resolve matches tracks when a timeline is
-pasted or decomposed into another is NOT yet verified (the scripting API can do
-neither); check where everything lands the first time. Re-run it after adding stock or
-logos: only new files are imported, and only new top-level clips are appended. Cut the
-ad on the `Ad` timeline, then drag that timeline from the Media Pool into the main
-edit where the read plays (it lands as one nested clip; Resolve can also decompose it
-in place). First used for wheel-of-fortune's Displate read (2026-12-01); the Wordle
-80,000 Hours read was animated scenes, no footage.
+`python -m bpkfigures.ad_overlay <logo.png> --out footage/ad/overlay/ad_overlay_black.png`
+(from the video root): "AD" top-left and the logo top-right, black, NOTHING behind
+them (the user's call, 2026-12-02), Inter Bold, 56 px text and a 52 px logo. Give it
+the sponsor's BLACK logo on a transparent background (Displate's
+`logo_plain_black.png`). Re-run the footage command to import it into `Ad/overlay`,
+put it on Video 2 of `Ad`, and drag its right edge to the end of the read: a still is
+placed 5 s long and the scripting API cannot lengthen it. `--preview <frame.png>`
+writes it over a frame to look at first. A changed overlay gets a NEW file name, since
+Resolve caches media by path.
 
 ### Bonus video graphics — `edit_clips_bonus/` and the `Bonus` bin
 Bonus graphics (see `CLAUDE.md` § Bonus graphics) are `@still` PNGs rendered from
