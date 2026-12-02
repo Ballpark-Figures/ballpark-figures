@@ -12,6 +12,10 @@ the size of the frame, in the BOTTOM-LEFT corner opposite the QR overlay.
     the AD overlay's side margin (`ad_overlay.LOGO_RIGHT`) from the left edge, and the
     last line's bottom at the QR caption's bottom (`qr_overlay.QR_BOTTOM`).
     `--left`, `--bottom`, `--size` change it, in pixels of a 1920x1080 frame.
+  * VERSIONS THAT CUT INTO EACH OTHER keep the same number of rows: the block is
+    anchored at its BOTTOM, so a version with a line left out passes `--row ""` in
+    its place, and every other line stays exactly where it was (wheel-of-fortune's
+    `offer_displate.png` and `offer_displate_without_1e.png`, 2026-12-02).
   * Black Inter Bold with nothing behind it, as the AD overlay.
   * DaVinci caches media by PATH: a changed overlay gets a NEW file name.
 """
