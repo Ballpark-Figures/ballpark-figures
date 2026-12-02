@@ -390,11 +390,16 @@ time. First used for wheel-of-fortune's Displate read (2026-12-01); the Wordle 8
 Hours read was animated scenes, no footage.
 
 **The "AD" + sponsor-logo overlay** is one transparent PNG from
-`python -m bpkfigures.ad_overlay <logo.png> --out footage/ad/overlay/ad_overlay_black.png`
+`python -m bpkfigures.ad_overlay <logo.png> --out footage/ad/overlay/ad_overlay_<sponsor>.png`
 (from the video root): "AD" top-left and the logo top-right, black, NOTHING behind
-them (the user's call, 2026-12-02), Inter Bold, 56 px text and a 52 px logo. Give it
-the sponsor's BLACK logo on a transparent background (Displate's
-`logo_plain_black.png`). Re-run the footage command to import it into `Ad/overlay`,
+them (the user's call, 2026-12-02), Inter Bold. **The logo goes exactly where the
+sponsor's own stock footage puts it** (the user's call): `--logo-width`,
+`--logo-right`, `--logo-top`, in pixels of 1920x1080. The defaults are Displate's,
+measured from its `Custom_Displate_How_To_Make.mp4` (the "Metal Posters" logo, 244 px
+wide, 136 px from the right, 110 px from the top); a new sponsor's are measured the
+same way (the module docstring says how). "AD" mirrors it from the left edge, on the
+logo's centre line. Give it the sponsor's BLACK logo on a transparent background
+(Displate's `01_Logo_claim/PNG/Displate_Logo_Descriptor.png`). Re-run the footage command to import it into `Ad/overlay`,
 put it on Video 2 of `Ad`, and drag its right edge to the end of the read: a still is
 placed 5 s long and the scripting API cannot lengthen it. `--preview <frame.png>`
 writes it over a frame to look at first. A changed overlay gets a NEW file name, since
