@@ -1225,6 +1225,11 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
   that kept only the final line; asked for progress half an hour in, the agent
   could only say "still computing". The user: "I would have assumed that if I
   handed them to you, you'd be able to track progress".)
+  - **A run the agent logs to a file uses `python -u` (or flushes every line).**
+    Python holds printed lines back when its output is a file, not a terminal, so
+    a plain `> log` hides every progress line until the program ends,
+    exactly as a filter would. (Bit us 2026-12-03, minesweeper: an engine test ran
+    18 minutes into a log that still showed none of its passing lines.)
 - **Assume the machine reboots under you.** Windows Update restarts outside
   active hours. A Scheduled Task pointing at a resume script turns that from a
   lost night into a few lost minutes; pausing updates expires and gets forgotten,
