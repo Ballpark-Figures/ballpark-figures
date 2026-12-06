@@ -4,6 +4,7 @@ from it).
 
     from bpkfigures.logo_mark import corner_logo
     self.add(corner_logo("navy"))       # top-left corner of a thumbnail
+    self.add(corner_insignificant())    # the Insignificant Figures logo, likewise
 
 Schemes (the donut on a background):
     "light"  navy donut on light blue: the channel logo (logo.py `Logo`)
@@ -21,7 +22,8 @@ why). Points are projected as manim's 3D camera does at phi=PHI, theta=90 degree
 screen x = -x, screen y = z sin(PHI) - y cos(PHI).
 """
 import numpy as np
-from manim import VGroup, VMobject, config, DEGREES, TAU, UL
+from manim import (VGroup, VMobject, Annulus, AnnularSector, Arc, Line, Circle, config,
+                   DEGREES, TAU, PI, UL)
 
 def to_hex(c):
     return "#" + "".join(f"{max(0, min(255, round(v))):02X}" for v in c)
@@ -164,6 +166,67 @@ def corner_logo(scheme="light", height=CORNER_HEIGHT, buff=CORNER_BUFF, net=LIGH
     """logo_mark in the frame's top-left corner, `buff` from its top and left edges,
     drawn over everything (z_index 100)."""
     mark = logo_mark(scheme, height, net)
+    corner = np.array([-config.frame_x_radius, config.frame_y_radius, 0.0])
+    mark.move_to(corner + np.array([buff, -buff, 0.0]), aligned_edge=UL)
+    mark.set_z_index(100)
+    return mark
+
+
+# ── Insignificant Figures: the donut seen from directly above (insignificant_logo.py) ──
+# a ring with the hole in the middle, the glaze a wedge on the right, the net crossing
+# only the ring. Ring 1 : 3 (R_MAJOR -+ A_MINOR); the glaze's own angular span.
+INS_R_IN, INS_R_OUT = R_MAJOR - A_MINOR, R_MAJOR + A_MINOR
+INS_HALF = (U_HI - U_LO) / 2      # the glaze's half-width, centred on the right
+INS_NET_RINGS = 6                 # circles, rims included -> 4 inside
+INS_SPOKES = 20
+INS_RING_FILL = 0.6               # the ring's outer edge / the avatar's radius
+INS_NET_WIDTH = 6.0               # the net's stroke at the ring's own size in a 16-wide
+                                  # frame: insignificant_logo.py's weight (3.75 in its
+                                  # 10-wide frame) kept relative to the ring
+
+
+def insignificant_parts(ring, net, net_width):
+    """(body, wedge, net) of the Insignificant Figures logo, centred on the origin,
+    outer radius INS_R_OUT."""
+    body = Annulus(inner_radius=INS_R_IN, outer_radius=INS_R_OUT,
+                   fill_color=ring, fill_opacity=BODY_OPACITY, stroke_width=0)
+    wedge = AnnularSector(inner_radius=INS_R_IN, outer_radius=INS_R_OUT,
+                          start_angle=-INS_HALF, angle=2 * INS_HALF,
+                          fill_color=YELLOW_PEN, fill_opacity=1.0, stroke_width=0)
+    lines = VGroup()
+    for k in range(INS_SPOKES):
+        a = TAU * k / INS_SPOKES
+        if abs((a + PI) % TAU - PI) <= INS_HALF:          # inside the wedge
+            continue
+        d = np.array([np.cos(a), np.sin(a), 0.0])
+        lines.add(Line(INS_R_IN * d, INS_R_OUT * d))
+    for i in range(INS_NET_RINGS):
+        r = INS_R_IN + (INS_R_OUT - INS_R_IN) * i / (INS_NET_RINGS - 1)
+        lines.add(Arc(radius=r, start_angle=INS_HALF, angle=TAU - 2 * INS_HALF))
+    lines.set_stroke(color=net, width=net_width, opacity=NET_FRONT_OPACITY)
+    return body, wedge, lines
+
+
+def insignificant_mark(scheme="navy", height=None, net=None):
+    """The Insignificant Figures logo as its round avatar: the ring on a disc of the
+    scheme's background colour (radius INS_R_OUT / INS_RING_FILL), so it reads on a
+    photo. scheme "navy" (light-blue ring on navy) or "light"; net default black on
+    "navy" (insignificant_logo.py LogoNavyBlackNet), LIGHTYELLOW on "light"."""
+    bg, ring = SCHEMES[scheme]
+    if net is None:
+        net = "#000000" if scheme == "navy" else LIGHTYELLOW
+    disc = Circle(radius=INS_R_OUT / INS_RING_FILL, fill_color=bg, fill_opacity=1,
+                  stroke_width=0)
+    mark = VGroup(disc, *insignificant_parts(ring, net, INS_NET_WIDTH))
+    if height is not None:
+        mark.scale(height / mark.height, scale_stroke=True)
+    return mark
+
+
+def corner_insignificant(scheme="navy", height=CORNER_HEIGHT * 1.3, buff=CORNER_BUFF,
+                         net=None):
+    """insignificant_mark in the frame's top-left corner, as corner_logo."""
+    mark = insignificant_mark(scheme, height, net)
     corner = np.array([-config.frame_x_radius, config.frame_y_radius, 0.0])
     mark.move_to(corner + np.array([buff, -buff, 0.0]), aligned_edge=UL)
     mark.set_z_index(100)

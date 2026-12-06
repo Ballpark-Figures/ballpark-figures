@@ -25,15 +25,11 @@ import logo as bpk
 
 # Square canvas. The ring's outer edge sits at RING_FILL of the way from the centre to
 # the edge, i.e. of YouTube's circular avatar crop. 0.75 filled the circle too much
-# (the user, 2026-10-12).
-RING_FILL = 0.6
+# (the user, 2026-10-12). It and the geometry live in bpkfigures.logo_mark.
+from bpkfigures.logo_mark import (INS_R_OUT as R_OUT, INS_RING_FILL as RING_FILL,
+                                  insignificant_parts)
 config.pixel_width = config.pixel_height = 2160
 
-R_IN = bpk.R_MAJOR - bpk.A_MINOR
-R_OUT = bpk.R_MAJOR + bpk.A_MINOR
-HALF = (bpk.u_hi - bpk.u_lo) / 2          # the glaze's half-width, centred on the right
-NET_RINGS = 6                              # circles, rims included -> 4 inside
-SPOKES = 20
 config.frame_width = config.frame_height = 2 * R_OUT / RING_FILL
 # manim draws stroke widths relative to the FRAME, so zooming out thins the net against
 # the ring. Scale it back so the lines keep the weight they had at the first render's
@@ -47,25 +43,7 @@ class Logo(Scene):
     def construct(self):
         self.camera.background_color = self.BACKGROUND
 
-        body = Annulus(inner_radius=R_IN, outer_radius=R_OUT,
-                       fill_color=self.RING, fill_opacity=bpk.BODY_OPACITY, stroke_width=0)
-        wedge = AnnularSector(inner_radius=R_IN, outer_radius=R_OUT,
-                              start_angle=-HALF, angle=2 * HALF,
-                              fill_color=bpk.YELLOW_PEN, fill_opacity=1.0, stroke_width=0)
-
-        net = VGroup()
-        for k in range(SPOKES):
-            a = TAU * k / SPOKES
-            if abs((a + PI) % TAU - PI) <= HALF:           # inside the wedge
-                continue
-            d = np.array([np.cos(a), np.sin(a), 0.0])
-            net.add(Line(R_IN * d, R_OUT * d))
-        for i in range(NET_RINGS):
-            r = R_IN + (R_OUT - R_IN) * i / (NET_RINGS - 1)
-            net.add(Arc(radius=r, start_angle=HALF, angle=TAU - 2 * HALF))
-        net.set_stroke(color=self.NET, width=NET_WIDTH,
-                       opacity=bpk.NET_FRONT_OPACITY)
-
+        body, wedge, net = insignificant_parts(self.RING, self.NET, NET_WIDTH)
         self.add(body, wedge, net)
 
 

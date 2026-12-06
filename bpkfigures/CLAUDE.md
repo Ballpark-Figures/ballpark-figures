@@ -697,6 +697,10 @@ the "where do I look" map.
   aligned `crisp_text` cells on a card, numeric columns right-aligned by default, zebra
   stripes, fitted to the frame; role handles `.header`/`.rows`/`.cells[r][c]`. Cells are
   shown as given, so formatting is the caller's and the values are SOURCED.
+- **The channel logo in a thumbnail's corner** → `bpkfigures.logo_mark.corner_logo("navy"
+  | "light", net=...)` ("navy" = light-blue donut for a navy corner); the Insignificant
+  Figures one is `corner_insignificant`. Every main thumbnail in use carries it top left
+  (the user, 2026-12-06).
 - **The credits** → `bpkfigures.credits.credits_card(sections)` in the reserved scene
   `98credits.py` (§ Reserved scene-number slots).
 - **A 3D chart (a grid of bars, a surface, a camera tilt)** → `bpkfigures.three_d`: the
@@ -1790,9 +1794,12 @@ graphic goes straight into DaVinci.
   (the user's plan, 2026-10-12). It is "probably basically" the bonus channel, but may
   also carry videos on other topics, so a bonus video and an Insignificant Figures
   video are not guaranteed to be the same thing. A main video's bonus video SHARES the
-  main video's styling (palette, `FONT`, props). Its THUMBNAILS may differ (possibly
-  with a photo of the user) and are UNDECIDED, so do not assume the `99` thumbnail
-  conventions carry over. Its logo is a flat, top-down version of the Ballpark Figures
+  main video's styling (palette, `FONT`, props). Its THUMBNAIL (the user, 2026-12-06):
+  a frame of the user from the bonus footage, full frame, the main thumbnail WITHOUT its
+  logo at a third of the frame's width in the top-right corner (no border), and the
+  Insignificant Figures logo top left: `bpkfigures.bonus_thumbnail.bonus_thumbnail`, in
+  the bonus tree's `scenes/99thumbnails.py`; the frame is picked from
+  `bonus_thumbnail.contact_sheet` (wheel-of-fortune is the reference). Its logo is a flat, top-down version of the Ballpark Figures
   donut, `insignificant_logo.py` beside `logo.py` at the umbrella root
   (`manim -s -qk insignificant_logo.py Logo LogoNavy`), importing every colour and
   dimension from `logo.py`. **Its PNGs go WITH THE CURRENT LOGO's render, in `media/images/logo/`**
