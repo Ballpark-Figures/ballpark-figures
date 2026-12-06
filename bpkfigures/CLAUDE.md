@@ -1882,6 +1882,13 @@ they are working in it. Treat each one as touching their session, not as a free 
   after further swaps, stretched to the full file. Before any swap, read the clip's
   timeline instances; if any is trimmed, swap only after telling the user, and record
   its in/out first so it can be restored by hand (the API cannot set trims).
+- **Never delete a placed clip to re-place it by script; a swap is the user's F11.**
+  The API has no Replace edit, and a still it places is always the project's default
+  still length (5 s), whatever length is asked for. So a delete-and-append "swap" loses
+  the clip's timing and cannot restore it. Offer the F11 Replace edit (PUBLISHING.md),
+  or ask before any script removes something from a timeline. (Bit us 2026-12-06: the
+  agent swapped wheel-of-fortune's 9.22 s QR filler for Displate's code by script on
+  both timelines; both came back 5 s long and had to be dragged out by hand.)
 - **A replacement file gets a NEW filename, never an old one's.** Resolve caches media
   by PATH: when `GameShow.mp3` held three different tracks in one evening, it kept
   playing an earlier track's audio and showing its waveform. A new path forces a fresh
