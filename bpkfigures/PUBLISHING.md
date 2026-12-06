@@ -639,8 +639,9 @@ The description body, chapters, and the specific tag list are per-video content
      `ballparkfigur.es/videos/<slug>` URL it adds the `website/data/videos.json` entry
      (Cloudflare deploys it) and makes every `github.com/Ballpark-Figures/<repo>` the
      description links public. **That URL is the trigger**: without it nothing happens.
-     It matches URLs, not labels, so "Web page:" works as well as "Website:". The blog
-     button is the description's first Patreon/Substack URL, never a guess. Anything it
+     It matches URLs, not labels, so "Web page:" works as well as "Website:". The bonus
+     button is the description's link to an Insignificant Figures video (from Wheel of
+     Fortune on; see below), else its first Patreon/Substack URL, never a guess. Anything it
      cannot do (a linked repo that does not exist) emails an alert. Wordle's links were
      broken on release day because this was a manual step; `website/add_video.py` remains
      as the manual fallback only.
@@ -648,6 +649,29 @@ The description body, chapters, and the specific tag list are per-video content
 - **Tags: worth adding** (the creator confirms they help). Mix per-video topic tags with
   the standing math/CS set — probability, statistics, expected value, dynamic programming,
   algorithms, game theory, combinatorics, math, word games — plus the specific game/topic.
+
+### Insignificant Figures (@ISCFigures) — the bonus channel's upload defaults
+
+Bonus videos go up on Insignificant Figures from Wheel of Fortune on (first upload
+2026-12-11). Its **Upload defaults** (Studio, then Settings, then Upload defaults; the
+viewer-side youtube.com settings page has no such section) were set 2026-12-06 to match
+Ballpark Figures:
+- **Basic info:** title and description blank; visibility Private (each upload is set to
+  Scheduled); tags `math, probability, statistics, expected value, dynamic programming,
+  algorithms, programming, game theory, combinatorics` (the standing set every recent main
+  upload carries). Add the topic's own tags per video (Wheel of Fortune: wheel of fortune,
+  wheel of fortune strategy, how to win at wheel of fortune, word games).
+- **Advanced settings:** Standard YouTube licence; Education; English; "never aired on
+  television in the U.S."; comments on, basic moderation.
+- Not covered by the defaults, answered per upload: made for kids (No), AI disclosure
+  (No), paid promotion (only with a sponsor).
+- **The channel is phone-verified** (needed for uploads over 15 minutes and custom
+  thumbnails) with a number other than the user's own, because one number verifies at
+  most two channels a year and the user's had reached it.
+- **The main video's description must carry the bonus video's YouTube link**: the
+  release job takes the website's "See the Bonus Video" button from the description's
+  link to a PUBLIC Insignificant Figures video (Patreon/Substack is the fallback, which
+  is what Wordle's page keeps). Upload the bonus as Scheduled first to get its link.
 
 ### Music licensing — Epidemic / Uppbeat, NOT Creator Music
 
