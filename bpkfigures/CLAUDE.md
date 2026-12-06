@@ -58,6 +58,13 @@ load wherever you're working. Video-specific rules live in that video's own
     line, and built it as the last subscene of scene 7 instead. It could have been
     done in scene 8 — show 7's final still as an image and move that up — and the
     user, asked, might have chosen either; they were not asked.)
+- **A QUESTION STILL OPEN IS RESTATED IN FULL, NEVER POINTED BACK TO** (the user's request,
+  2026-12-05). When the user has not answered a question and later messages have come in
+  between (background-task reports, status updates), any message that mentions it repeats the
+  whole question with its options, as if new. Never write "the question above is still open" or
+  name it by a label the user has not seen: they may have seen none of the messages since their
+  last one, and should never have to scroll back. (Bit us 2026-12-05: two task reports each
+  ended "the Stathead question is still waiting"; the user had not seen the question at all.)
 - **IN A QUESTION'S OPTIONS, NAME WHO DOES WHAT AS "CLAUDE" AND "THE USER", NEVER "I" AND
   "YOU"** (the user's request, 2026-11-10). An option is read on its own, out of the
   sentence that framed it, so "You run them" / "I add them" leaves it unclear whose
