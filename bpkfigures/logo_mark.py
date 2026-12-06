@@ -1,0 +1,168 @@
+"""The channel logo (the donut) as flat 2D shapes, for use in any scene, and the one
+place its geometry and colours live (the umbrella's `logo.py` renders the logo PNGs
+from it).
+
+    from bpkfigures.logo_mark import corner_logo
+    self.add(corner_logo("navy"))       # top-left corner of a thumbnail
+
+Schemes (the donut on a background):
+    "light"  navy donut on light blue: the channel logo (logo.py `Logo`)
+    "navy"   light-blue donut on navy: the two colours swapped (logo.py `LogoNavy`)
+
+The donut is drawn WITHOUT a background, so it sits on whatever is behind it (the
+hole shows the frame); pick the scheme whose background matches the corner. The body
+is translucent (BODY_OPACITY) over the background colour, as in the logo.
+
+Geometry: a torus seen from elevation PHI; the body, near glaze and far glaze are
+each one flat filled shape traced from the silhouette (see logo.py's docstring for
+why). Points are projected as manim's 3D camera does at phi=PHI, theta=90 degrees:
+screen x = -x, screen y = z sin(PHI) - y cos(PHI).
+"""
+import numpy as np
+from manim import VGroup, VMobject, config, DEGREES, TAU, UL
+
+def to_hex(c):
+    return "#" + "".join(f"{max(0, min(255, round(v))):02X}" for v in c)
+
+
+LIGHT_BLUE_BG = to_hex((2, 164, 211))   # the logo's light blue (style.CYAN_BG)
+NAVY = to_hex((18, 26, 51))             # the logo's navy
+YELLOW_PEN = "#D0D000"                  # the glaze
+LIGHTYELLOW = "#E6E6B3"                 # the net
+
+SCHEMES = {                             # scheme: (background, body)
+    "light": (LIGHT_BLUE_BG, NAVY),
+    "navy": (NAVY, LIGHT_BLUE_BG),
+}
+
+R_MAJOR, A_MINOR = 2.0, 1.0
+PHI = 40 * DEGREES
+VIEW = np.array([0.0, np.sin(PHI), np.cos(PHI)])
+U_LO, U_HI = 123 * DEGREES, 237 * DEGREES
+
+BODY_OPACITY = 0.8
+NET_FRONT_WIDTH, NET_FRONT_OPACITY = 3.0, 0.95
+NET_BACK_WIDTH, NET_BACK_OPACITY = 2.0, 0.90    # further dimmed by the body over them
+FAR_GLAZE_INSET = 0.03       # 2D only: the far glaze kept inside the silhouette, in place
+                             # of logo.py's background-coloured mask (no background here)
+
+CORNER_HEIGHT = 1.5          # corner_logo's default height (frame units; the frame is 9)
+CORNER_BUFF = 0.35           # its gap from the frame's top and left edges
+
+
+def torus_pt(u, v, a=A_MINOR):
+    return np.array([(R_MAJOR + a * np.cos(v)) * np.cos(u),
+                     (R_MAJOR + a * np.cos(v)) * np.sin(u),
+                     a * np.sin(v)])
+
+
+def normal(u, v):
+    return np.array([np.cos(v) * np.cos(u), np.cos(v) * np.sin(u), np.sin(v)])
+
+
+def v_sil(u):
+    return np.arctan2(-np.sin(u) * np.sin(PHI), np.cos(PHI))
+
+
+def is_front(u, v):
+    return np.dot(normal(u, v), VIEW) > 0.0
+
+
+def off_glaze(u):
+    return not (U_LO < (u % TAU) < U_HI)
+
+
+def closed(pts):
+    m = VMobject()
+    m.start_new_path(pts[0])
+    m.add_points_as_corners(list(pts[1:]) + [pts[0]])
+    return m
+
+
+def glaze_region(front=True, m=0.0):
+    """Flat outline of the glaze wedge on the near (front) or far shell; m insets the
+    silhouette edges so the far shell stays inside the body."""
+    us = np.linspace(U_LO, U_HI, 120)
+    s = 0 if front else np.pi
+    outer = [torus_pt(u, v_sil(u) + s + m) for u in us]
+    inner = [torus_pt(u, v_sil(u) + np.pi + s - m) for u in us]
+    cap_hi = [torus_pt(U_HI, v) for v in np.linspace(v_sil(U_HI) + s + m, v_sil(U_HI) + np.pi + s - m, 40)]
+    cap_lo = [torus_pt(U_LO, v) for v in np.linspace(v_sil(U_LO) + np.pi + s - m, v_sil(U_LO) + s + m, 40)]
+    return closed(outer + cap_hi + inner[::-1] + cap_lo)
+
+
+def logo_parts(skin, far_inset=0.0):
+    """The logo's shapes in 3D torus coordinates (for a 3D camera at PHI):
+    (outer rim points, back_glaze, net_all, body, front_glaze, net_front)."""
+    n = 240
+    us = np.linspace(0, TAU, n)
+    outer = [torus_pt(u, v_sil(u)) for u in us]
+    inner = [torus_pt(u, v_sil(u) + np.pi) for u in us]
+    body = VMobject(fill_color=skin, fill_opacity=BODY_OPACITY, stroke_width=0)
+    body.start_new_path(outer[0])
+    body.add_points_as_corners(outer[1:] + [outer[0]])
+    body.start_new_path(inner[0])
+    body.add_points_as_corners(inner[1:][::-1] + [inner[0]])
+
+    front_glaze = glaze_region(True).set_fill(YELLOW_PEN, opacity=1.0).set_stroke(width=0)
+    back_glaze = glaze_region(False, far_inset).set_fill(YELLOW_PEN, opacity=1.0).set_stroke(width=0)
+
+    # 20x10 net: the full curves behind the body (dim, see-through, unbroken), the
+    # near-facing arcs on top at full brightness; none of it crosses the glaze
+    net_all, net_front, samp = VGroup(), VGroup(), 220
+
+    def add_runs(target, samples):
+        run = []
+        for p, vis in samples:
+            if vis:
+                run.append(p)
+            elif len(run) >= 2:
+                target.add(VMobject().set_points_as_corners(run))
+                run = []
+            else:
+                run = []
+        if len(run) >= 2:
+            target.add(VMobject().set_points_as_corners(run))
+
+    for k in range(10):                                    # toroidal (constant v)
+        v0 = TAU * k / 10
+        uu = np.linspace(U_HI, U_LO + TAU, samp)
+        net_all.add(VMobject().set_points_as_corners([torus_pt(u, v0, a=1.004) for u in uu]))
+        add_runs(net_front, [(torus_pt(u, v0, a=1.004), is_front(u % TAU, v0)) for u in uu])
+    for k in range(20):                                    # poloidal (constant u)
+        u0 = TAU * k / 20
+        if not off_glaze(u0):
+            continue
+        vv = np.linspace(0, TAU, samp)
+        net_all.add(VMobject().set_points_as_corners([torus_pt(u0, v, a=1.004) for v in vv]))
+        add_runs(net_front, [(torus_pt(u0, v, a=1.004), is_front(u0, v)) for v in vv])
+    net_all.set_stroke(color=LIGHTYELLOW, width=NET_BACK_WIDTH, opacity=NET_BACK_OPACITY)
+    net_front.set_stroke(color=LIGHTYELLOW, width=NET_FRONT_WIDTH, opacity=NET_FRONT_OPACITY)
+    return outer, back_glaze, net_all, body, front_glaze, net_front
+
+
+def _project(p):
+    return np.array([-p[0], p[2] * np.sin(PHI) - p[1] * np.cos(PHI), 0.0])
+
+
+def logo_mark(scheme="light", height=None):
+    """The donut, flat, centred on the origin, no background; `height` in frame units
+    (None: the torus's own size, 6 wide). Strokes scale with it."""
+    _, skin = SCHEMES[scheme]
+    _, back_glaze, net_all, body, front_glaze, net_front = logo_parts(skin, FAR_GLAZE_INSET)
+    mark = VGroup(back_glaze, net_all, body, front_glaze, net_front)
+    mark.apply_function(_project)
+    mark.move_to([0, 0, 0])
+    if height is not None:
+        mark.scale(height / mark.height, scale_stroke=True)
+    return mark
+
+
+def corner_logo(scheme="light", height=CORNER_HEIGHT, buff=CORNER_BUFF):
+    """logo_mark in the frame's top-left corner, `buff` from its top and left edges,
+    drawn over everything (z_index 100)."""
+    mark = logo_mark(scheme, height)
+    corner = np.array([-config.frame_x_radius, config.frame_y_radius, 0.0])
+    mark.move_to(corner + np.array([buff, -buff, 0.0]), aligned_edge=UL)
+    mark.set_z_index(100)
+    return mark
