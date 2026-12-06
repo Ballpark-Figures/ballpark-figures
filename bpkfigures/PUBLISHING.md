@@ -410,6 +410,12 @@ Resolve caches media by path.
 A black code on a white square (the quiet zone scanners need) with a black Inter Bold
 caption under it, in the BOTTOM-RIGHT corner (the user's call, 2026-12-02), mirroring
 the logo: the same right margin, and as far from the bottom as the logo is from the top.
+When the sponsor SUPPLIES the code (their artwork, a logo in the middle), place theirs
+instead of generating one: `--image <their.png>` in place of the url. It is kept as
+given, with its own background widened to a 4-module quiet zone, and scaled to
+`--size`. wheel-of-fortune's Displate code (2026-12-06) took the filler's exact box:
+`--image footage/ad/logos/qr_ballpark_from_displate.png --size 231 --bottom 150 --out
+footage/ad/overlay/qr_displate_ballpark.png` (no caption).
 
 **The offer overlay** is a block of text in the BOTTOM-LEFT corner, opposite the QR:
 `python -m bpkfigures.text_overlay --row "1-2 Displates|26% off" --row "3+ Displates|36% off" --row "1/e|36.8%" --out footage/ad/overlay/offer_<name>.png`.

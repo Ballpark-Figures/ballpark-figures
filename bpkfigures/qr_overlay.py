@@ -15,6 +15,13 @@ it, as one transparent PNG the size of the frame, to sit on a video track above 
   * The QR itself comes from macOS Core Image (`qr_png.swift`), so this runs on the
     Macs only. Error correction M by default.
   * DaVinci caches media by PATH: a changed QR gets a NEW file name.
+  * `--image <png>` places a code the SPONSOR supplied (their artwork, e.g. a logo in
+    the middle) instead of generating one; the url argument is then left out. The
+    image is kept as given, except that its own background colour is extended until
+    the quiet zone is QUIET modules wide (module size read off the top-left finder
+    pattern, which is 7 modules), and it is scaled smoothly to `--size`. Check it
+    still scans (PUBLISHING.md). First used 2026-12-06 for wheel-of-fortune's
+    Displate code.
 """
 import argparse
 import os
@@ -44,6 +51,45 @@ def qr_modules(text, level="M"):
         img = Image.open(out).convert("L")
         img.load()
     return img.crop(Image.eval(img, lambda v: 255 - v).getbbox())   # trim CI's margin
+
+
+def supplied_code(path):
+    """A sponsor's QR image, its margin widened in its own background colour to QUIET
+    modules. Returns (image, modules across the code)."""
+    src = Image.open(path).convert("RGB")
+    dark = Image.eval(src.convert("L"), lambda v: 255 if v < 100 else 0)
+    l, t, r, b = dark.getbbox()
+    y, x, run = t + 1, l, 0                      # top-left finder: 7 dark modules wide
+    while x < r and dark.getpixel((x, y)):
+        x, run = x + 1, run + 1
+    module = run / 7
+    need = round(QUIET * module)
+    pad = max(0, need - min(l, t, src.width - r, src.height - b))
+    bg = src.getpixel((1, 1))
+    out = Image.new("RGB", (src.width + 2 * pad, src.height + 2 * pad), bg)
+    out.paste(src, (pad, pad))
+    return out, round((r - l) / module)
+
+
+def build_supplied(path, caption, width=1920, height=1080, size=QR_SIZE, bottom=QR_BOTTOM,
+                   right=LOGO_RIGHT):
+    s = width / 1920
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    code, n = supplied_code(path)
+    box = round(size * s)
+    cap_h, font = 0, None
+    if caption:
+        font = _font(round(CAPTION_SIZE * s))
+        l, t, r, b = draw.textbbox((0, 0), caption, font=font)
+        cap_h = CAPTION_GAP * s + (b - t)
+    x0 = round(width - right * s - box)
+    y0 = round(height - bottom * s - cap_h - box)
+    img.paste(code.resize((box, box), Image.LANCZOS).convert("RGBA"), (x0, y0))
+    if caption:
+        draw.text((x0 + (box - (r - l)) / 2 - l, y0 + box + CAPTION_GAP * s - t), caption,
+                  font=font, fill=INK)
+    return img, n
 
 
 def build(text, caption, width=1920, height=1080, size=QR_SIZE, bottom=QR_BOTTOM,
@@ -76,7 +122,8 @@ def build(text, caption, width=1920, height=1080, size=QR_SIZE, bottom=QR_BOTTOM
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("url", help="what the QR code encodes")
+    ap.add_argument("url", nargs="?", help="what the QR code encodes (not with --image)")
+    ap.add_argument("--image", help="a supplied QR image to place instead of generating one")
     ap.add_argument("--caption", default="", help="text under the code")
     ap.add_argument("--out", required=True)
     ap.add_argument("--width", type=int, default=1920)
@@ -91,10 +138,17 @@ def main(argv=None):
     ap.add_argument("--under", nargs="*", default=[], help="overlays to draw first in the preview")
     a = ap.parse_args(argv)
 
-    img, n = build(a.url, a.caption, a.width, a.height, a.size, a.bottom, a.right, a.level)
+    if bool(a.url) == bool(a.image):
+        ap.error("give a url, or --image, not both")
+    if a.image:
+        img, n = build_supplied(a.image, a.caption, a.width, a.height, a.size, a.bottom,
+                                a.right)
+    else:
+        img, n = build(a.url, a.caption, a.width, a.height, a.size, a.bottom, a.right,
+                       a.level)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     img.save(a.out)
-    print(f"[qr_overlay] wrote {a.out}: {a.url!r}, {n}x{n} modules")
+    print(f"[qr_overlay] wrote {a.out}: {a.image or a.url!r}, {n}x{n} modules")
     if a.preview:
         bg = Image.open(a.preview).convert("RGBA").resize((a.width, a.height))
         for u in a.under:
