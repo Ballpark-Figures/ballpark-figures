@@ -8,6 +8,8 @@ from it).
 Schemes (the donut on a background):
     "light"  navy donut on light blue: the channel logo (logo.py `Logo`)
     "navy"   light-blue donut on navy: the two colours swapped (logo.py `LogoNavy`)
+`net`: the mesh lines' colour, LIGHTYELLOW by default; e.g. corner_logo("navy", net=BLACK)
+(logo.py `LogoNavyBlackNet`, as insignificant_logo.py's).
 
 The donut is drawn WITHOUT a background, so it sits on whatever is behind it (the
 hole shows the frame); pick the scheme whose background matches the corner. The body
@@ -91,7 +93,7 @@ def glaze_region(front=True, m=0.0):
     return closed(outer + cap_hi + inner[::-1] + cap_lo)
 
 
-def logo_parts(skin, far_inset=0.0):
+def logo_parts(skin, far_inset=0.0, net=LIGHTYELLOW):
     """The logo's shapes in 3D torus coordinates (for a 3D camera at PHI):
     (outer rim points, back_glaze, net_all, body, front_glaze, net_front)."""
     n = 240
@@ -136,8 +138,8 @@ def logo_parts(skin, far_inset=0.0):
         vv = np.linspace(0, TAU, samp)
         net_all.add(VMobject().set_points_as_corners([torus_pt(u0, v, a=1.004) for v in vv]))
         add_runs(net_front, [(torus_pt(u0, v, a=1.004), is_front(u0, v)) for v in vv])
-    net_all.set_stroke(color=LIGHTYELLOW, width=NET_BACK_WIDTH, opacity=NET_BACK_OPACITY)
-    net_front.set_stroke(color=LIGHTYELLOW, width=NET_FRONT_WIDTH, opacity=NET_FRONT_OPACITY)
+    net_all.set_stroke(color=net, width=NET_BACK_WIDTH, opacity=NET_BACK_OPACITY)
+    net_front.set_stroke(color=net, width=NET_FRONT_WIDTH, opacity=NET_FRONT_OPACITY)
     return outer, back_glaze, net_all, body, front_glaze, net_front
 
 
@@ -145,11 +147,11 @@ def _project(p):
     return np.array([-p[0], p[2] * np.sin(PHI) - p[1] * np.cos(PHI), 0.0])
 
 
-def logo_mark(scheme="light", height=None):
+def logo_mark(scheme="light", height=None, net=LIGHTYELLOW):
     """The donut, flat, centred on the origin, no background; `height` in frame units
     (None: the torus's own size, 6 wide). Strokes scale with it."""
     _, skin = SCHEMES[scheme]
-    _, back_glaze, net_all, body, front_glaze, net_front = logo_parts(skin, FAR_GLAZE_INSET)
+    _, back_glaze, net_all, body, front_glaze, net_front = logo_parts(skin, FAR_GLAZE_INSET, net)
     mark = VGroup(back_glaze, net_all, body, front_glaze, net_front)
     mark.apply_function(_project)
     mark.move_to([0, 0, 0])
@@ -158,10 +160,10 @@ def logo_mark(scheme="light", height=None):
     return mark
 
 
-def corner_logo(scheme="light", height=CORNER_HEIGHT, buff=CORNER_BUFF):
+def corner_logo(scheme="light", height=CORNER_HEIGHT, buff=CORNER_BUFF, net=LIGHTYELLOW):
     """logo_mark in the frame's top-left corner, `buff` from its top and left edges,
     drawn over everything (z_index 100)."""
-    mark = logo_mark(scheme, height)
+    mark = logo_mark(scheme, height, net)
     corner = np.array([-config.frame_x_radius, config.frame_y_radius, 0.0])
     mark.move_to(corner + np.array([buff, -buff, 0.0]), aligned_edge=UL)
     mark.set_z_index(100)

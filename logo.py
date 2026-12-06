@@ -3,6 +3,7 @@
     manim -s -qk logo.py Logo      # 4K PNG
     manim -s -qh logo.py Logo      # 1080p
     manim -s -qk logo.py LogoNavy  # light-blue donut on navy (colours swapped)
+    manim -s -qk logo.py LogoNavyBlackNet  # the same with black mesh lines
 
 The body is flat-colored, so it is NOT built from a 3D Surface -- a translucent
 Surface forces Cairo to composite each polygon separately, which always leaves
@@ -40,13 +41,13 @@ SKIN = NAVY
 
 class Logo(ThreeDScene):
     """Navy donut on light blue: the channel logo."""
-    BACKGROUND, BODY = BG, SKIN
+    BACKGROUND, BODY, NET = BG, SKIN, LIGHTYELLOW
 
     def construct(self):
         self.camera.background_color = self.BACKGROUND
         self.camera.should_apply_shading = False
         self.set_camera_orientation(phi=PHI, theta=90*DEGREES)
-        outer, back_glaze, net_all, body, front_glaze, net_front = logo_parts(self.BODY)
+        outer, back_glaze, net_all, body, front_glaze, net_front = logo_parts(self.BODY, net=self.NET)
 
         # mask: background color everywhere OUTSIDE the body outline, so any
         # far-glaze overhang past the silhouette is covered exactly at the edge
@@ -63,3 +64,8 @@ class Logo(ThreeDScene):
 class LogoNavy(Logo):
     """Light-blue donut on navy: the two colours swapped (the user, 2026-12-06)."""
     BACKGROUND, BODY = SKIN, BG
+
+
+class LogoNavyBlackNet(LogoNavy):
+    """LogoNavy with BLACK mesh lines (the user, 2026-12-06; as insignificant_logo.py's)."""
+    NET = BLACK
