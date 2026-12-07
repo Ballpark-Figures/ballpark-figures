@@ -149,10 +149,19 @@ def _project(p):
     return np.array([-p[0], p[2] * np.sin(PHI) - p[1] * np.cos(PHI), 0.0])
 
 
-def logo_mark(scheme="light", height=None, net=LIGHTYELLOW):
+def default_net(scheme):
+    """The net's colour when none is given: BLACK on "navy" (the light-blue donut; the
+    user, 2026-12-07), LIGHTYELLOW on "light" (the original logo's)."""
+    return "#000000" if scheme == "navy" else LIGHTYELLOW
+
+
+def logo_mark(scheme="light", height=None, net=None):
     """The donut, flat, centred on the origin, no background; `height` in frame units
-    (None: the torus's own size, 6 wide). Strokes scale with it."""
+    (None: the torus's own size, 6 wide). Strokes scale with it. `net` None: the
+    scheme's default_net."""
     _, skin = SCHEMES[scheme]
+    if net is None:
+        net = default_net(scheme)
     _, back_glaze, net_all, body, front_glaze, net_front = logo_parts(skin, FAR_GLAZE_INSET, net)
     mark = VGroup(back_glaze, net_all, body, front_glaze, net_front)
     mark.apply_function(_project)
@@ -162,7 +171,7 @@ def logo_mark(scheme="light", height=None, net=LIGHTYELLOW):
     return mark
 
 
-def corner_logo(scheme="light", height=CORNER_HEIGHT, buff=CORNER_BUFF, net=LIGHTYELLOW):
+def corner_logo(scheme="light", height=CORNER_HEIGHT, buff=CORNER_BUFF, net=None):
     """logo_mark in the frame's top-left corner, `buff` from its top and left edges,
     drawn over everything (z_index 100)."""
     mark = logo_mark(scheme, height, net)
@@ -214,7 +223,7 @@ def insignificant_mark(scheme="navy", height=None, net=None):
     "navy" (insignificant_logo.py LogoNavyBlackNet), LIGHTYELLOW on "light"."""
     bg, ring = SCHEMES[scheme]
     if net is None:
-        net = "#000000" if scheme == "navy" else LIGHTYELLOW
+        net = default_net(scheme)
     disc = Circle(radius=INS_R_OUT / INS_RING_FILL, fill_color=bg, fill_opacity=1,
                   stroke_width=0)
     mark = VGroup(disc, *insignificant_parts(ring, net, INS_NET_WIDTH))

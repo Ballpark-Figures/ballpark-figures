@@ -698,7 +698,7 @@ the "where do I look" map.
   stripes, fitted to the frame; role handles `.header`/`.rows`/`.cells[r][c]`. Cells are
   shown as given, so formatting is the caller's and the values are SOURCED.
 - **The channel logo in a thumbnail's corner** → `bpkfigures.logo_mark.corner_logo("navy"
-  | "light", net=...)` ("navy" = light-blue donut for a navy corner); the Insignificant
+  | "light", net=...)` ("navy" = light-blue donut for a navy corner, BLACK lines by default; "light" keeps the light-yellow lines; the user, 2026-12-07); the Insignificant
   Figures one is `corner_insignificant`. Every main thumbnail in use carries it top left
   (the user, 2026-12-06).
 - **The credits** → `bpkfigures.credits.credits_card(sections)` in the reserved scene
