@@ -587,6 +587,12 @@ matching the live one or swapped back for it. Any of these exports silently. Loo
 red "BEFORE EXPORT" marker at the start of the timeline -- that is where such a
 reminder is left.
 
+**A timeline carrying the composer's FINISHED MIX is the exception: its Dialogue Leveler
+stays OFF** (the user, 2026-12-06, wheel-of-fortune's "Timeline 1 (6884 mix)"). The mix
+is one balanced file with the voice already leveled in it, so the leveler would process
+the music and sound effects too. The checks above are for a timeline whose own Voice
+track is the voice.
+
 ## 5. Publish to YouTube
 
 - **Upload the `.mov`** (the render from step 4) to YouTube Studio — **not** the
