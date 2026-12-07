@@ -627,8 +627,9 @@ The description body, chapters, and the specific tag list are per-video content
   YouTube 2026-10-10; Hangman is the current form). Check the last published
   description before trusting this list over it:
   1. **Hook** — one or two sentences on what was found.
-  2. **Blog post** — `Blog post: <url>`. **Patreon** since Hangman
-     (`patreon.com/BallparkFigures/posts/...`); Battleship and Yahtzee used Substack.
+  2. **Bonus video** — from Wheel of Fortune on, this line is the bonus video's YouTube
+     link and there is NO blog-post line (the user, 2026-12-07). Before that it was
+     `Blog post: <url>`: Patreon from Hangman, Substack for Battleship and Yahtzee.
   3. **GitHub** — `GitHub: https://github.com/Ballpark-Figures/<video>`. **The repo is
      private until release and is made public AUTOMATICALLY** by the analytics
      `bpka release` job, run at the release time the user gives (see step 6).
