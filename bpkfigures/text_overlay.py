@@ -39,6 +39,7 @@ PANEL = (255, 255, 255, 255)
 PANEL_PAD_X = 40       # last column's end to the tab's right end
 PANEL_PAD_Y = 26       # first line's top / last line's bottom to the tab's edge
 PANEL_RADIUS = 18
+COVER_MARGIN = 10     # label_tab: past what it covers, each side
 
 
 def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size=TEXT_SIZE,
@@ -49,11 +50,15 @@ def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size
     it widens the tab if it must, never the first column). `top` (pixels) anchors the
     tab's TOP edge there instead of the block's bottom at `bottom`, so added rows grow
     it downward; `lead` (pixels) is extra space between the tab's top and the first line
-    (room for something drawn over the tab, e.g. the AD label)."""
+    (room for something drawn over the tab, e.g. the AD label). A row starting with `+`
+    is ADDED to the version without it: the tab's top stays where that version has it,
+    and the `+` row pushes the rows after it and the tab's bottom down."""
     s = width / 1920
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
     font = _font(round(size * s))
+    added = [r.startswith("+") for r in rows]
+    rows = [r[1:] if a else r for r, a in zip(rows, added)]
     hidden = [r.startswith("~") for r in rows]
     cells = [r.lstrip("~").split("|") for r in rows]
     ncol = max(len(c) for c in cells)
@@ -70,9 +75,12 @@ def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size
     if top is None:
         # Lines share baselines; the block's bottom (the last line's descender, plus the
         # tab's padding when there is a tab) sits `bottom` above the frame edge.
-        base = height - bottom * s - pad_y - desc - step * (len(cells) - 1)
+        # rows marked `+` do not count: the tab's top stays where the version without
+        # them puts it, and they push the rows below them (and the tab's bottom) down
+        n = len(cells) - sum(added)
+        base = height - bottom * s - pad_y - desc - step * (n - 1)
         tab_top = base - asc - pad_y - lead * s
-        tab_bottom = height - bottom * s
+        tab_bottom = base + step * (len(cells) - 1) + desc + pad_y
     else:
         tab_top = top * s
         base = tab_top + pad_y + lead * s + asc
@@ -91,35 +99,34 @@ def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size
     return img
 
 
-def with_label(rows, label_overlay, width=1920, height=1080, left=LOGO_RIGHT,
-               size=TEXT_SIZE):
-    """The tab at the TOP left with the AD overlay's label as its first line, in exactly
-    the overlay's place: the label's pixels are copied from `label_overlay` (its LEFT
-    half; the logo is on the right), the tab's top is PANEL_PAD_Y above the label and the
-    rows start a line gap below it. For a stretch where the tab covers where the label
-    sits (wheel-of-fortune's Displate badge, 2026-12-09)."""
+def label_tab(img, label_overlay, cover, margin=COVER_MARGIN):
+    """Onto `img`: a white tab from the frame's left edge just big enough to cover
+    `cover` (x0, y0, x1, y1 in 1920x1080 pixels) by `margin` on each side, with the AD
+    overlay's label on it, pixel for pixel where that overlay puts it (copied from its
+    LEFT half; the logo is on the right). For footage with something to hide where the
+    label sits (wheel-of-fortune's "UP TO 36% OFF!" badge, the user, 2026-12-09)."""
+    width, height = img.size
     s = width / 1920
+    x0, y0, x1, y1 = cover
     lab = Image.open(label_overlay).convert("RGBA").resize((width, height))
     lab = lab.crop((0, 0, width // 2, height))
-    _, ltop, _, lbottom = lab.getbbox()
-    top = ltop / s - PANEL_PAD_Y
-    font = _font(round(size * s))
-    asc, desc = font.getmetrics()
-    # the label's bottom to the first row's cap tops is the same space as one row's
-    # baseline to the next row's cap tops (Inter's caps are about 0.73 of the size; the
-    # ascender reaches above them by asc - 0.73 size)
-    cap = 0.73 * size
-    gap = ((asc + desc) / s + LINE_GAP * size) - cap
-    lead = (lbottom - ltop) / s + gap - (asc / s - cap)
-    img = build(rows, width, height, left, QR_BOTTOM, size, True, top, lead)
-    img.alpha_composite(lab, (0, 0))
+    l, t, r, b = lab.getbbox()
+    top, bottom = min(y0, t / s) - margin, max(y1, b / s) + margin
+    right = max(x1, r / s) + margin
+    rad = PANEL_RADIUS * s
+    tab = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(tab).rounded_rectangle((-2 * rad, top * s, right * s, bottom * s),
+                                          radius=rad, fill=PANEL)
+    tab.alpha_composite(lab, (0, 0))
+    img.alpha_composite(tab)
     return img
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--row", action="append", required=True,
-                    help="one line; '|' separates columns")
+    ap.add_argument("--row", action="append", default=[],
+                    help="one line; '|' separates columns; a leading '+' adds it to the "
+                         "version without it, growing the tab down")
     ap.add_argument("--out", required=True)
     ap.add_argument("--width", type=int, default=1920)
     ap.add_argument("--height", type=int, default=1080)
@@ -131,17 +138,25 @@ def main(argv=None):
     ap.add_argument("--lead", type=float, default=0.0,
                     help="extra pixels between the tab's top and the first line")
     ap.add_argument("--label-from", metavar="AD_OVERLAY",
-                    help="the tab at the top with this AD overlay's label as its first line, in place")
+                    help="also a small tab with this AD overlay's label, in its place, "
+                         "covering --cover")
+    ap.add_argument("--cover", metavar="X0,Y0,X1,Y1",
+                    help="what the label tab must cover, in pixels (with --label-from)")
     ap.add_argument("--no-panel", action="store_true", help="no white tab behind the text")
     ap.add_argument("--preview", metavar="FRAME")
     ap.add_argument("--under", nargs="*", default=[], help="overlays to draw first in the preview")
     a = ap.parse_args(argv)
+    if not a.row and not a.label_from:
+        ap.error("give --row, --label-from, or both")
 
-    if a.label_from:
-        img = with_label(a.row, a.label_from, a.width, a.height, a.left, a.size)
-    else:
+    if a.row:
         img = build(a.row, a.width, a.height, a.left, a.bottom, a.size, not a.no_panel,
                     a.top, a.lead)
+    else:
+        img = Image.new("RGBA", (a.width, a.height), (0, 0, 0, 0))
+    if a.label_from:
+        cover = tuple(float(v) for v in a.cover.split(",")) if a.cover else (0, 0, 0, 0)
+        label_tab(img, a.label_from, cover)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     img.save(a.out)
     print(f"[text_overlay] wrote {a.out} ({len(a.row)} lines)")
