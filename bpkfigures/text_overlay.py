@@ -42,10 +42,14 @@ PANEL_RADIUS = 18
 
 
 def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size=TEXT_SIZE,
-          panel=True):
+          panel=True, top=None, lead=0.0):
     """`rows` are lines, `|` between columns. A row starting with `~` is laid out and
     measured but NOT drawn, so a version without it keeps the same positions and the
-    same tab as the version with it."""
+    same tab as the version with it. A row with NO `|` spans every column (a heading:
+    it widens the tab if it must, never the first column). `top` (pixels) anchors the
+    tab's TOP edge there instead of the block's bottom at `bottom`, so added rows grow
+    it downward; `lead` (pixels) is extra space between the tab's top and the first line
+    (room for something drawn over the tab, e.g. the AD label)."""
     s = width / 1920
     img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
@@ -53,19 +57,30 @@ def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size
     hidden = [r.startswith("~") for r in rows]
     cells = [r.lstrip("~").split("|") for r in rows]
     ncol = max(len(c) for c in cells)
-    colw = [max((draw.textbbox((0, 0), c[i], font=font)[2] for c in cells if len(c) > i),
-                default=0) for i in range(ncol)]
+    span = [len(c) == 1 and ncol > 1 for c in cells]
+    colw = [max((draw.textbbox((0, 0), c[i], font=font)[2]
+                 for c, sp in zip(cells, span) if len(c) > i and not sp), default=0)
+            for i in range(ncol)]
+    textw = sum(colw) + COL_GAP * size * s * (ncol - 1)
+    textw = max([textw] + [draw.textbbox((0, 0), c[0], font=font)[2]
+                           for c, sp in zip(cells, span) if sp])
     asc, desc = font.getmetrics()
     step = (asc + desc) + LINE_GAP * size * s
-    # Lines share baselines; the block's bottom (the last line's descender, plus the
-    # tab's padding when there is a tab) sits `bottom` above the frame edge.
     pad_y = PANEL_PAD_Y * s if panel else 0
-    base = height - bottom * s - pad_y - desc - step * (len(cells) - 1)
+    if top is None:
+        # Lines share baselines; the block's bottom (the last line's descender, plus the
+        # tab's padding when there is a tab) sits `bottom` above the frame edge.
+        base = height - bottom * s - pad_y - desc - step * (len(cells) - 1)
+        tab_top = base - asc - pad_y - lead * s
+        tab_bottom = height - bottom * s
+    else:
+        tab_top = top * s
+        base = tab_top + pad_y + lead * s + asc
+        tab_bottom = base + step * (len(cells) - 1) + desc + pad_y
     if panel:
-        right = left * s + sum(colw) + COL_GAP * size * s * (ncol - 1) + PANEL_PAD_X * s
-        top = base - asc - pad_y
+        right = left * s + textw + PANEL_PAD_X * s
         r = PANEL_RADIUS * s
-        draw.rounded_rectangle((-2 * r, top, right, height - bottom * s), radius=r, fill=PANEL)
+        draw.rounded_rectangle((-2 * r, tab_top, right, tab_bottom), radius=r, fill=PANEL)
     for k, row in enumerate(cells):
         if hidden[k]:
             continue
@@ -86,12 +101,17 @@ def main(argv=None):
     ap.add_argument("--left", type=float, default=LOGO_RIGHT)
     ap.add_argument("--bottom", type=float, default=QR_BOTTOM)
     ap.add_argument("--size", type=float, default=TEXT_SIZE)
+    ap.add_argument("--top", type=float, default=None,
+                    help="the tab's top edge, in pixels (in place of --bottom); rows grow it down")
+    ap.add_argument("--lead", type=float, default=0.0,
+                    help="extra pixels between the tab's top and the first line")
     ap.add_argument("--no-panel", action="store_true", help="no white tab behind the text")
     ap.add_argument("--preview", metavar="FRAME")
     ap.add_argument("--under", nargs="*", default=[], help="overlays to draw first in the preview")
     a = ap.parse_args(argv)
 
-    img = build(a.row, a.width, a.height, a.left, a.bottom, a.size, not a.no_panel)
+    img = build(a.row, a.width, a.height, a.left, a.bottom, a.size, not a.no_panel,
+                a.top, a.lead)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     img.save(a.out)
     print(f"[text_overlay] wrote {a.out} ({len(a.row)} lines)")
