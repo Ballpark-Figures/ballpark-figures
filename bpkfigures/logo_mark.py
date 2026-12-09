@@ -145,6 +145,19 @@ def logo_parts(skin, far_inset=0.0, net=LIGHTYELLOW):
     return outer, back_glaze, net_all, body, front_glaze, net_front
 
 
+def _scale_to_height(mark, height):
+    """Scale `mark` to `height`, each piece's stroke scaled by the same factor. Not
+    manim's scale(scale_stroke=True): in manim 0.20.x that gives EVERY piece the first
+    piece's stroke (so the outline-less body and glaze got a white outline, wordle and
+    hangman's venvs, found 2026-12-09); 0.21 scales each piece's own."""
+    factor = height / mark.height
+    widths = [(m, m.get_stroke_width()) for m in mark.family_members_with_points()]
+    mark.scale(factor)
+    for m, w in widths:
+        m.set_stroke(width=w * factor, family=False)
+    return mark
+
+
 def _project(p):
     return np.array([-p[0], p[2] * np.sin(PHI) - p[1] * np.cos(PHI), 0.0])
 
@@ -167,7 +180,7 @@ def logo_mark(scheme="light", height=None, net=None):
     mark.apply_function(_project)
     mark.move_to([0, 0, 0])
     if height is not None:
-        mark.scale(height / mark.height, scale_stroke=True)
+        _scale_to_height(mark, height)
     return mark
 
 
@@ -228,7 +241,7 @@ def insignificant_mark(scheme="navy", height=None, net=None):
                   stroke_width=0)
     mark = VGroup(disc, *insignificant_parts(ring, net, INS_NET_WIDTH))
     if height is not None:
-        mark.scale(height / mark.height, scale_stroke=True)
+        _scale_to_height(mark, height)
     return mark
 
 
