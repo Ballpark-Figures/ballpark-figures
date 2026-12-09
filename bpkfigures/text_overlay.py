@@ -91,6 +91,31 @@ def build(rows, width=1920, height=1080, left=LOGO_RIGHT, bottom=QR_BOTTOM, size
     return img
 
 
+def with_label(rows, label_overlay, width=1920, height=1080, left=LOGO_RIGHT,
+               size=TEXT_SIZE):
+    """The tab at the TOP left with the AD overlay's label as its first line, in exactly
+    the overlay's place: the label's pixels are copied from `label_overlay` (its LEFT
+    half; the logo is on the right), the tab's top is PANEL_PAD_Y above the label and the
+    rows start a line gap below it. For a stretch where the tab covers where the label
+    sits (wheel-of-fortune's Displate badge, 2026-12-09)."""
+    s = width / 1920
+    lab = Image.open(label_overlay).convert("RGBA").resize((width, height))
+    lab = lab.crop((0, 0, width // 2, height))
+    _, ltop, _, lbottom = lab.getbbox()
+    top = ltop / s - PANEL_PAD_Y
+    font = _font(round(size * s))
+    asc, desc = font.getmetrics()
+    # the label's bottom to the first row's cap tops is the same space as one row's
+    # baseline to the next row's cap tops (Inter's caps are about 0.73 of the size; the
+    # ascender reaches above them by asc - 0.73 size)
+    cap = 0.73 * size
+    gap = ((asc + desc) / s + LINE_GAP * size) - cap
+    lead = (lbottom - ltop) / s + gap - (asc / s - cap)
+    img = build(rows, width, height, left, QR_BOTTOM, size, True, top, lead)
+    img.alpha_composite(lab, (0, 0))
+    return img
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--row", action="append", required=True,
@@ -105,13 +130,18 @@ def main(argv=None):
                     help="the tab's top edge, in pixels (in place of --bottom); rows grow it down")
     ap.add_argument("--lead", type=float, default=0.0,
                     help="extra pixels between the tab's top and the first line")
+    ap.add_argument("--label-from", metavar="AD_OVERLAY",
+                    help="the tab at the top with this AD overlay's label as its first line, in place")
     ap.add_argument("--no-panel", action="store_true", help="no white tab behind the text")
     ap.add_argument("--preview", metavar="FRAME")
     ap.add_argument("--under", nargs="*", default=[], help="overlays to draw first in the preview")
     a = ap.parse_args(argv)
 
-    img = build(a.row, a.width, a.height, a.left, a.bottom, a.size, not a.no_panel,
-                a.top, a.lead)
+    if a.label_from:
+        img = with_label(a.row, a.label_from, a.width, a.height, a.left, a.size)
+    else:
+        img = build(a.row, a.width, a.height, a.left, a.bottom, a.size, not a.no_panel,
+                    a.top, a.lead)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     img.save(a.out)
     print(f"[text_overlay] wrote {a.out} ({len(a.row)} lines)")

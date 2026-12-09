@@ -426,6 +426,14 @@ other (with and without a line) mark the left-out line with a leading `~`: it is
 measured but not drawn, so the other lines and the tab stay put. Compare two such
 versions on their RGB channels: an RGBA difference only sees the alpha, which a solid
 tab makes equal.
+`--top <px>` anchors the tab's top edge instead (rows then grow it DOWNWARD, so a version
+with a line added in the middle pushes the rest down and lengthens the tab), and a row
+with no `|` is a heading across all columns. wheel-of-fortune's updated Displate
+discounts (2026-12-09) cover the stock footage's out-of-date "UP TO 36% OFF!" badge
+(x 0-325, y 95-255) with `--label-from footage/ad/overlay/ad_overlay_displate.png --row
+"Discounts have been updated!" --row "1 Displate|27% off" ...`: the tab at the top left
+with the AD overlay's own "AD" as its first line, pixel for pixel where that overlay puts
+it (the user's call), as `offer_displate_updated_ad.png` and `offer_displate_updated_ad_1e.png`.
 
 To swap a new version of an overlay into a clip already placed and timed, use
 Resolve's Replace edit rather than deleting and re-placing: playhead over the placed
