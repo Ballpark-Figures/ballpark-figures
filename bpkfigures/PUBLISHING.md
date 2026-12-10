@@ -563,6 +563,9 @@ everyone else's" symptom). Target **≈ −14 LUFS integrated** for the final mi
   lands in it with its date. Sharing is always a deliberate step. (An unlisted YouTube
   upload also works for watching; never Public.)
 - Mute any temp music first if they should not hear it (WheelOfFortune has none).
+- **Every export made to SEND to someone goes in `<repo>/drafts/`**, a sponsor's review
+  clip of the ad included, never the repo root (the user, 2026-12-10). The root holds the
+  video's own deliverables (`<Video>.mov`).
 
 ## 4. Export the video (Deliver page)
 
