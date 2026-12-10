@@ -1251,6 +1251,11 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
     a plain `> log` hides every progress line until the program ends,
     exactly as a filter would. (Bit us 2026-12-03, minesweeper: an engine test ran
     18 minutes into a log that still showed none of its passing lines.)
+  - **Every program that may take more than a minute prints its progress as it
+    goes** (how far, n of N, and the time), tests and checks included, so "how
+    far along is it?" always has a measured answer. Before starting one that
+    doesn't, add it. (Bit us 2026-12-10, minesweeper: a correctness test printed
+    only once per level, and every estimate of its remaining time was a guess.)
 - **EVERY COMMAND A KEEPER, QUEUE OR SCHEDULE WILL RUN UNATTENDED IS FIRST RUN ONCE BY
   HAND, AND WATCHED PAST ITS STARTUP, BEFORE ANYONE LEAVES IT** (the user's rule,
   2026-12-10). The exact command line, not a similar one: copy it out of the script.
