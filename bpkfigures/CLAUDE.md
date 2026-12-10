@@ -1221,6 +1221,17 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
   core makes their desktop unusable and takes the start time out of their hands.
   When they're away and have asked for results waiting on their return, drive it
   to completion instead; same shape either way.
+- **A STEP THAT NEEDS A RUNNING JOB'S OUTPUT IS QUEUED BEHIND IT, NEVER LEFT TO BE
+  REMEMBERED.** When work depends on a job still running (the user's or the agent's),
+  hand over ONE command that waits on that job's PID and then runs the work, logging
+  to a file like any long job (`nohup bash -c 'while kill -0 <pid>; do sleep 60;
+  done; ...'`). Never a second command "to start once the first prints DONE":
+  nobody is awake when it does. And **every handoff of a run says whether it is the
+  last one**, naming what still waits on it and how that will start.
+  (Bit us 2026-12-09, minesweeper: the dead-cell run finished in the evening and the
+  mines-left tables that needed it, a half-hour job handed over as a separate command
+  for later, sat unstarted all night. The user: "we went an entire night with
+  nothing running".)
 - **Make long jobs survivable**: `nohup` so they outlive the terminal, resumable
   from their own output (skip work already recorded, flush per unit), and logged
   to a file. Pair the launch with a `tail -F` line — capital `-F`, because a
