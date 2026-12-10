@@ -133,6 +133,13 @@ load wherever you're working. Video-specific rules live in that video's own
       that", "be aware", "this would" or "first you'll need to".
     (Because a correct warning in prose next to a command still gets the command run.)
   - The tell: you already answered, and you are still typing.
+  - **A HANDOFF OPENS BY SAYING WHETHER THE REQUEST IS DONE.** If it is, say so first
+    and say that nothing needs to run; anything optional (a gap noticed, a further
+    case) is a sentence and a question, never a command block. A handoff that ENDS on a
+    command reads as "the work waits on this", whatever the text above it says.
+    (Bit us 2026-12-10, minesweeper: the tied-squares tables were finished, but the
+    handoff ended on an unasked, unpriced command to build Hill's pattern files, about
+    2 hours of work the request did not need; the user would have waited for it.)
   - (Bit us 2026-08-31, three times in one session. Asked for 26-letter sextets
     from 24-letter quints: answered correctly, then called it "a screen, not
     complete" and supplied a different command using a 100M-row parent file. The
