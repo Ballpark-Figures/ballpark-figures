@@ -1240,6 +1240,21 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
     a plain `> log` hides every progress line until the program ends,
     exactly as a filter would. (Bit us 2026-12-03, minesweeper: an engine test ran
     18 minutes into a log that still showed none of its passing lines.)
+- **EVERY COMMAND A KEEPER, QUEUE OR SCHEDULE WILL RUN UNATTENDED IS FIRST RUN ONCE BY
+  HAND, AND WATCHED PAST ITS STARTUP, BEFORE ANYONE LEAVES IT** (the user's rule,
+  2026-12-10). The exact command line, not a similar one: copy it out of the script.
+  "Past startup" means its first progress or "N to run" line, not merely a live pid.
+  A step queued behind another one still gets this check now, not when its turn
+  comes, since nobody will be looking then.
+  - **And the launcher itself must be able to fail LOUDLY**: it decides "done" from the
+    job's RESULT (a row, a DONE file), not from "is it running?" or an exit code;
+    retries are capped; giving up writes a file a check can see. In minesweeper that
+    is `math/tools/keeper.sh` plus `keeper_check.sh`, which notifies the Mac; reuse
+    them rather than writing another one-off keeper.
+  - (Bit us 2026-11-23 to 2026-12-10, minesweeper: the desktop's keeper started Hill
+    with `--game-log --guess-log`, a pair his port had refused since five hours before
+    the keeper was written. It relaunched every 2 minutes, 5,513 times over eight
+    days, and was found only because the PC was shut down for a recording.)
 - **Assume the machine reboots under you.** Windows Update restarts outside
   active hours. A Scheduled Task pointing at a resume script turns that from a
   lost night into a few lost minutes; pausing updates expires and gets forgotten,
