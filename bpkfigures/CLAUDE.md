@@ -1801,7 +1801,9 @@ gives. So:
 - **When the user states a release date and time, in ANY conversation, schedule it IN
   THAT TURN** — `bash schedule-release.sh "YYYY-MM-DD HH:MM" <IANA zone>` in the analytics
   repo on the machine with gcloud (see the private notes). It runs the job once
-  immediately to prove the token works, then adds triggers at +2, +10 and +30 minutes.
+  immediately to prove the token works, then adds triggers AT the release time and at
+  +2, +10 and +30 minutes (retries, since the job does nothing until YouTube shows the
+  video public; the user, 2026-12-10, wanted the links live with the video).
   **Show the user the trigger table it prints** — that table, not a sentence saying it
   is done, is the confirmation. Ask the time zone if it is not stated; never assume one.
 - **Work out the sponsor YOURSELF — do not ask.** The scheduling agent is the LLM in this
