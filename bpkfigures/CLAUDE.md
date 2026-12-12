@@ -551,7 +551,7 @@ traceable to the user's OWN computations, never re-derived by the agent.
   in that video's CLAUDE.md — yahtzee `assets/line_data.py` is the reference user.
 - **YouTube stats live in the `analytics` DB — SOURCE them, don't invent.** Real
   view counts / durations / publish dates for the channel's own videos, tracked
-  competitor channels, and specifically-PINNED one-off videos (e.g. Jan Misali's
+  similar channels, and specifically-PINNED one-off videos (e.g. Jan Misali's
   "hangman is a weird game", id `le5uGqHKll8`) all come from the `analytics` service's
   Neon Postgres — never a made-up number. Schema: `videos` (title, `published_at`,
   `duration_seconds`), `samples` (append-only cumulative `view_count`; the LATEST row
