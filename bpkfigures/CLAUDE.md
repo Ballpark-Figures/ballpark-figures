@@ -24,6 +24,11 @@ load wherever you're working. Video-specific rules live in that video's own
   that exact choice IS the spec — not a suggestion to improve on with your own
   judgment. Implement it literally ("disappear" ≠ "fade", "centered" =
   measure-and-center).
+- **When the user asks for something done through a specific tool, app, person or route
+  ("get Duet to…", "use X to…") and that route isn't available, say so and stop.** Don't
+  build a substitute through another route, even a working one, unless they ask for it.
+  (2026-12-14: asked to have Duet check for a reply and send a push, the agent couldn't
+  reach Duet and instead set up an in-session email check without asking.)
 - **A request that states a CONVENTION applies EVERYWHERE that convention holds — not
   just the spot in front of you; and "all"/"everywhere"/"2 decimals" means LITERALLY all.**
   The failure mode is treating each message as the smallest local edit that satisfies its
