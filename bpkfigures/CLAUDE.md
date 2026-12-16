@@ -145,6 +145,13 @@ load wherever you're working. Video-specific rules live in that video's own
     (Bit us 2026-12-10, minesweeper: the tied-squares tables were finished, but the
     handoff ended on an unasked, unpriced command to build Hill's pattern files, about
     2 hours of work the request did not need; the user would have waited for it.)
+  - **WHAT THE USER ASKED TO SEE COMES LAST** (the user's rule, 2026-12-17). When a reply
+    answers several requests, status reports and housekeeping (what was fixed, what is
+    committed, what waits to be pushed) go first, and the content the user asked to see
+    (an explanation, a description, a table, a write-up) is written last, so the message
+    ends on it. (Bit us 2026-12-17, march-madness: asked to finish an interrupted check
+    and then to describe the model, the agent gave the description first and ended on
+    the check's report.)
   - (Bit us 2026-08-31, three times in one session. Asked for 26-letter sextets
     from 24-letter quints: answered correctly, then called it "a screen, not
     complete" and supplied a different command using a 100M-row parent file. The
