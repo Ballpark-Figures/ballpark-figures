@@ -583,6 +583,17 @@ traceable to the user's OWN computations, never re-derived by the agent.
       over ~60 rows to a head/tail preview, silently hiding rows in the exploratory
       tables. Add this line whenever you author a new notebook (or first touch one
       that lacks it).
+    - **A NOTEBOOK READS THE RESULTS A SOLVER SAVED; IT NEVER COMPUTES THEM.** Every
+      video works this way: the solver writes its results into `math/data/shared/<solver>/`
+      and the notebook loads them through a small loader module (minesweeper's
+      `results.py` is the model). A notebook cell that calls the solver's search puts
+      hours of computing inside a kernel, where a restart, an interrupt or a changed
+      setting throws it away and nothing else can see it. So the loader NEVER falls back
+      to computing: a result that is not saved is left out of the table and LISTED, with
+      the command that computes it, so the notebook is also the to-do list of runs.
+      (Bit us 2026-12-15, jenga: `results.ipynb` called the solver's library for every
+      height and player count, while the user's overnight terminal runs saved nothing
+      the notebook could read; neither half kept anything.)
     - **A NOTEBOOK THE USER HAS OPEN IN JUPYTERLAB: apply every change to their working
       copy straight away, and NEVER ask them to save first** (the user's words,
       2026-11-02: "I don't want you to not apply changes you make, and I don't want you to
@@ -1291,7 +1302,7 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
   large in-memory state, add save/load for it before the first forced restart,
   not after.
 
-## Building computational tools (agent) — five TELLS, not five principles
+## Building computational tools (agent) — six TELLS, not six principles
 These are written as triggers you can notice AT THE MOMENT OF ACTION, because the
 principled versions of all three were already in this file and got violated anyway,
 four times in one day (2026-09-01). A rule that needs you to realise a situation
@@ -1317,6 +1328,34 @@ the mechanical parts, so run it as a gate rather than relying on any of this.**
   (Bit us: a solver shipped with no wrapper and an optional `--out`, so a full day
   of multi-hour runs printed their answers to a terminal and saved NOTHING. The
   "do not hand-roll the command line" rule was already in this file.)
+- **TELL: you are writing or porting a program whose results the user will run for
+  longer than a few seconds, or look at in a notebook.** Before the search, build and
+  CHECK three things, and write them in the first handoff:
+  1. **It saves every result itself** — not behind a flag, not left to a wrapper the
+     user must remember: one file per result under `math/data/shared/<solver>/`, written
+     to a temporary name and renamed when complete, recording the build (a hash of the
+     source) and the command, with the NUMBERS as data a loader reads (a CSV row, a JSON
+     line), and the printout beside them. A run whose result is saved by the same build
+     prints it instead of recomputing. It prints progress while it works (§ Long-running
+     jobs).
+  2. **The notebook reads it through a loader that never computes** (the notebook rule
+     under § Repo layout). Look at how this video's, or the previous video's, notebooks
+     get their numbers before designing anything, and ASK how the user will run it and
+     where they will look at results.
+  3. **A check that FAILS if either breaks**: run the program into a scratch directory
+     (an env var redirects its output, so checks never touch the real results), read the
+     files back through the loader, and compare every number with the solver's own
+     answer; plus a second run that must reuse the file. Prove the check against a
+     deliberately broken loader before trusting it.
+  **A port is the most dangerous case**: "prints exactly what the old program printed"
+  carries over the old program's missing persistence and passes every equivalence check
+  while doing it. List what the source does with its output as one of the things that
+  does NOT transfer by default. (Bit us 2026-12-15, jenga: the solver had only ever
+  printed since it was written on Dec 4; the C port was checked byte-for-byte against
+  it, so the check certified the gap; a day of the user's looped runs, hundreds of
+  them, printed to terminals and saved nothing, and the notebook recomputed everything
+  in its kernel. It was the SECOND time: the TELL above was written after the same loss
+  on another solver, and did not fire because the program "already existed".)
 - **TELL: you are about to add a feature to code that nothing can contradict.**
   Build the differential test FIRST. For search and optimisation code the error
   rate is not uniform — it tracks whether an oracle exists. Where one did, subtle
