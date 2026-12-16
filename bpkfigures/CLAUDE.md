@@ -1232,6 +1232,18 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
     agent wrote a "morning summary" at 1 a.m. after one round of ideas; the user, still
     awake, had to ask why, then ask how to stop it recurring, then ask whether anything
     enforced it. Nothing did, and the hook was only built after that.)
+  - **THE HOOK STOPS EARLY STOPPING, NOT THE USAGE LIMIT — so pace an unattended job to
+    last the span.** The 5-hour usage window still applies, and once it is used up
+    nothing runs until it resets, hook or no hook. Before starting, and again every hour
+    or so, ask whether the work so far would last to the deadline at this rate. Keep it
+    cheap: do lookups and page reads yourself rather than through a helper agent each,
+    batch small checks into one script, keep printouts short, and when the context has
+    been compacted several times, finish the current step and continue in a fresh
+    session from the writeup rather than carrying the long one on. If the limit does
+    hit, say so in the writeup with the time, so the gap is not mistaken for idleness.
+    (Bit us 2026-12-16/17, march-madness: the night's work ran out of usage at 06:50,
+    after seven context compactions and many page-reading helper agents, and nothing
+    ran again until the user wrote at 09:17.)
   - **A GOAL, PLAN OR TODO THE AGENT DRAFTS IS NOT AUTHORISATION — NOT EVEN AFTER THE USER
     PASTES IT BACK.** This is the loophole that makes the rule above look satisfied while it
     is being broken. The agent writes "run one 30-episode trial" into a `/goal` it proposes,
