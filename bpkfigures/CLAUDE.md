@@ -1198,6 +1198,33 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
     above is for ANALYSES and SEARCHES whose result is the question (a solver sweep, an
     LLM batch, a new statistic); a scene's cache only collects numbers the user's
     pipeline already defines. The numbers rule still binds: the cache computes nothing new.
+- **AN UNATTENDED JOB WITH A TIME SPAN ("work through the night", "keep going until 8 am")
+  STARTS BY ARMING THE DEADLINE HOOK — before any other work, before the first question.**
+  The agent cannot keep itself working: a turn ends the moment it writes a message with no
+  tool call, and on open-ended work it reads "I've run out of the ideas I listed" as "done"
+  and writes a wrap-up. Intentions, promises and good wording do not survive that; only the
+  harness does. So, as the very first step:
+  1. Write `<repo>/.claude/work_until`: line 1 the end as local `YYYY-MM-DD HH:MM` (ask the
+     time if none was given), then the goal in a few lines, including "when the list runs
+     out, think of more" and any limits the user set (e.g. "judge by cv, avoid overfitting").
+  2. Check the repo's `.claude/settings.local.json` lists `dotclaude/hooks/deadline-stop.py`
+     among its Stop hooks (the template carries it from 2026-12-16; an older copy needs it
+     added), and pipe-test it (`echo '{}' | CLAUDE_PROJECT_DIR=<repo> python3
+     <dotclaude>/hooks/deadline-stop.py` must print a `block` decision). Delete the
+     `.blocks` counter the test leaves.
+  3. Tell the user in one line that it is armed, until when, and how to stop it (delete the
+     file).
+  The hook refuses every stop before the deadline and feeds the goal back (at most 300
+  times). **Before the deadline there is no summary, no "morning write-up" and no
+  "anything else?"**: running out of ideas means generating new ones (other data, other
+  model forms, checks of what is already there), not stopping. The wrap-up is written at
+  the deadline.
+  - The tell: the user named a span of time, and your next action is anything other than
+    writing `work_until`.
+  - (Bit us 2026-12-16, march-madness's committee model: asked to "spend the night", the
+    agent wrote a "morning summary" at 1 a.m. after one round of ideas; the user, still
+    awake, had to ask why, then ask how to stop it recurring, then ask whether anything
+    enforced it. Nothing did, and the hook was only built after that.)
   - **A GOAL, PLAN OR TODO THE AGENT DRAFTS IS NOT AUTHORISATION — NOT EVEN AFTER THE USER
     PASTES IT BACK.** This is the loophole that makes the rule above look satisfied while it
     is being broken. The agent writes "run one 30-episode trial" into a `/goal` it proposes,
