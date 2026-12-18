@@ -601,6 +601,20 @@ traceable to the user's OWN computations, never re-derived by the agent.
       (Bit us 2026-12-15, jenga: `results.ipynb` called the solver's library for every
       height and player count, while the user's overnight terminal runs saved nothing
       the notebook could read; neither half kept anything.)
+      - **The line (the user left it to the agent, 2026-12-18): BUILDING is a module command
+        that saves; LOOKING is the notebook.** Anything that builds a dataset (a store, per-row
+        projections or ratings, a per-team or per-season table), runs a model or fit over raw
+        or row-level data, or takes more than a few seconds is a command in a `math/` module
+        that writes its output (`math/data/shared/`, or `local/` if large or derived from data
+        that must not be republished), recording the settings it ran with. The notebook loads
+        those files and may filter, join, group, average, roll, rank and plot them, and run a
+        quick fit (seconds) on a saved table. Settings belong to the command; a notebook that
+        needs them READS them from the saved output, never keeps its own copy.
+      - The tell: a notebook cell calls a function that loads raw data and builds something,
+        or two notebooks repeat the same pipeline with settings copied by hand. (Bit us
+        2026-12-18, march-madness: `roster_value`, `roster_value_W`, `talent_by_seed` and
+        `roster_compare` each rebuilt the roster projections in the kernel, a minute or so per
+        gender each time, and `roster_compare` kept a hand copy of both notebooks' settings.)
     - **A NOTEBOOK THE USER HAS OPEN IN JUPYTERLAB: apply every change to their working
       copy straight away, and NEVER ask them to save first** (the user's words,
       2026-11-02: "I don't want you to not apply changes you make, and I don't want you to
@@ -1205,6 +1219,18 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
     above is for ANALYSES and SEARCHES whose result is the question (a solver sweep, an
     LLM batch, a new statistic); a scene's cache only collects numbers the user's
     pipeline already defines. The numbers rule still binds: the cache computes nothing new.
+  - **EXCEPTION — PREPARING SAVED RESULTS FOR A NOTEBOOK: THE AGENT RUNS IT** (the user,
+    2026-12-18: "I'm also happy to have you run computations that are just for preparing
+    things to be put in notebooks, while I still do big computations that might require
+    some monitoring"). Building or refreshing the files a notebook reads (a store, a table,
+    projections, a fit), with machinery and definitions the user has already approved, is
+    the agent's to run, when it finishes in minutes and needs nobody watching it; report
+    what ran, how long it took and what it printed. **The user still runs the BIG ones**:
+    searches, sweeps, solver runs, LLM batches, anything expected to take more than about
+    ten minutes, pin the machine or need monitoring. When unsure which side a job is on,
+    or when it would overwrite results the user produced, hand over the command. The rule
+    above still holds for everything else, and the numbers rule is unchanged: running a
+    preparation step never licenses a new definition, metric or analysis.
 - **AN UNATTENDED JOB WITH A TIME SPAN ("work through the night", "keep going until 8 am")
   STARTS BY ARMING THE DEADLINE HOOK — before any other work, before the first question.**
   The agent cannot keep itself working: a turn ends the moment it writes a message with no
