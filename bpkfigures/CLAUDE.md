@@ -1083,7 +1083,7 @@ Two moves are almost never right, and both destroyed real work in one session:
 
 ## A measurement is only evidence of what it actually measured (agent)
 Before reporting a number, name the QUESTION it answers and check that it is the
-question you asked. Three failures in one session, each of which produced a confident,
+question you asked. Three failures in one session (a fourth later), each of which produced a confident,
 completely wrong conclusion from a working program:
 - **The wrong CLOCK.** `clock()` sums CPU across threads, so a 35-second parallel run
   reported 206 seconds and "parallelism made it slower". Durations shown to a human are
@@ -1093,7 +1093,16 @@ completely wrong conclusion from a working program:
   and produced a confident correction that was itself wrong.
 - **The wrong REGIME.** A bound was A/B'd on the small word list, where it cannot bind,
   and reported as useless — when the question was whether it binds on the large one.
-The shared failure is that all three were REAL measurements of something, just not of
+- **The wrong DIRECTION.** A classifier's errors go both ways, and a check drawn from
+  one side of it can find only one kind. Hand-checking the players labelled
+  "international" can find false positives, never a missed international, so it says
+  nothing about how accurate the labels are. Before calling a check a test of accuracy,
+  ask what it would have to look at to find each kind of error, and draw cases from both
+  sides. (Bit us 2026-12-20, march-madness: 76 "international" players all held up, and
+  the agent called the method sound at the top, "the players who can change the result".
+  NBA birthplaces then showed it calls ~16% of foreign-born players domestic, and those
+  players could change the result too.)
+The shared failure is that all four were REAL measurements of something, just not of
 the thing being claimed. So: state the claim, state what varied and what was held
 fixed, and check the two match before the number reaches the user.
 
