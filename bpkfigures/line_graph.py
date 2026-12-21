@@ -26,6 +26,8 @@ def get_line_graph(
     dot_radius=0.055,
     palette=ACCENT_PALETTE,
     ink_color=BLACK,
+    y_log=False,
+    y_tick_values=None,
 ):
     """A multi-series line graph on a shared x-domain (turn # vs avg points, …).
 
@@ -54,23 +56,37 @@ def get_line_graph(
 
     ``ink_color`` colours the axes, ticks, tick labels, axis labels and title --
     BLACK (the default, unchanged) for the cream card, WHITE for a chart drawn
-    straight onto a dark background (wordle 16's, on navy)."""
+    straight onto a dark background (wordle 16's, on navy).
+
+    ``y_log`` (default False, unchanged) puts y on a LOG scale from ``y_min`` (> 0)
+    to ``y_max``, ticked at the powers of ten between them unless ``y_tick_values``
+    names the ticks (minesweeper 01's open squares, 1 to 10,000). ``y_tick_values``
+    also names the ticks of a linear axis, in place of the nice round steps."""
     xmin, xmax = min(x_values), max(x_values)
     x_span = (xmax - xmin) or 1
 
     # ── y-scale: nice round ticks from 0..data_max unless y_max is pinned ──────
     all_vals = [v for s in series for v in s["values"] if v is not None]
     data_max = max(all_vals) if all_vals else 1.0
-    ticks = _nice_ticks(y_max if y_max is not None else data_max, y_ticks)
-    if y_max is None:
-        y_max = max(ticks[-1], data_max) if ticks else data_max
-    y_span = (y_max - y_min) or 1
+    if y_log:
+        if not y_min > 0:
+            raise ValueError("y_log needs y_min > 0")
+        if y_max is None:
+            y_max = 10.0 ** np.ceil(np.log10(data_max))
+        ticks = list(y_tick_values) if y_tick_values is not None else [
+            10.0 ** k for k in range(int(np.ceil(np.log10(y_min) - 1e-9)),
+                                     int(np.floor(np.log10(y_max) + 1e-9)) + 1)]
+    else:
+        ticks = (list(y_tick_values) if y_tick_values is not None else
+                 _nice_ticks(y_max if y_max is not None else data_max, y_ticks))
+        if y_max is None:
+            y_max = max(ticks[-1], data_max) if ticks else data_max
 
     def x_of(x):
         return -width / 2 + (x - xmin) / x_span * width
 
     def y_of(y):
-        return (y - y_min) / y_span * height
+        return _y_frac(y, y_min, y_max, y_log) * height
 
     # ── axes (an L at the plot box's bottom-left) ─────────────────────────────
     # z-index 2 keeps the axes ABOVE the lines (z 1), so a line's very first point
@@ -179,7 +195,7 @@ def get_line_graph(
     elements.plot_geom = {
         "x_values": list(x_values), "xmin": xmin, "xmax": xmax,
         "y_min": y_min, "y_max": y_max, "width": width, "height": height,
-        "shift": shift,
+        "shift": shift, "y_log": y_log,
     }
     return elements
 
@@ -190,10 +206,16 @@ def line_point(geom, x, y):
     the same way histogram scenes use ``hist_geom``. ``geom`` is ``plot.plot_geom``."""
     width, height = geom["width"], geom["height"]
     x_span = (geom["xmax"] - geom["xmin"]) or 1
-    y_span = (geom["y_max"] - geom["y_min"]) or 1
     px = -width / 2 + (x - geom["xmin"]) / x_span * width
-    py = (y - geom["y_min"]) / y_span * height
+    py = _y_frac(y, geom["y_min"], geom["y_max"], geom.get("y_log", False)) * height
     return np.array([px, py, 0]) + geom["shift"]
+
+
+def _y_frac(y, y_min, y_max, y_log):
+    """Where y sits between y_min (0) and y_max (1), on the linear or the log scale."""
+    if y_log:
+        return (np.log10(y) - np.log10(y_min)) / (np.log10(y_max) - np.log10(y_min))
+    return (y - y_min) / ((y_max - y_min) or 1)
 
 
 def spread_label_ys(items, min_gap=0.06, rounds=100):
