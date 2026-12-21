@@ -29,6 +29,19 @@ load wherever you're working. Video-specific rules live in that video's own
   build a substitute through another route, even a working one, unless they ask for it.
   (2026-12-14: asked to have Duet check for a reply and send a push, the agent couldn't
   reach Duet and instead set up an in-session email check without asking.)
+- **A WARNING THAT A SOURCE IS STALE OR FAILED TO LOAD IS A STOP.** A hook line, a tool's
+  output or a file's own banner saying a source is out of date (a script fetch that
+  failed, a STALE row, a cache that could not refresh) means that source is WRONG until
+  shown otherwise. Before using it, get the current version another way (for the script:
+  `fetch-script.sh`, or the Google Docs connector's `read_doc`), or tell the user and
+  wait. Never work from it with the warning unmentioned, and never treat a session-start
+  warning as background. For the script this is also enforced: a failed fetch blocks
+  reads of Script.md (`dotclaude/hooks/stale-script-guard.py`), and a row that failed
+  on its own carries a STALE banner in the file.
+  (2026-12-21, minesweeper: the session-start fetch said "Script.md is STALE"; the agent
+  read it anyway, mentioned nothing, skipped `/build-scene`'s fetch step on the grounds
+  that plan mode forbids writes, and planned scene 01 from an old draft that lacked its
+  graph beat. One `read_doc` call had the current text.)
 - **A request that states a CONVENTION applies EVERYWHERE that convention holds — not
   just the spot in front of you; and "all"/"everywhere"/"2 decimals" means LITERALLY all.**
   The failure mode is treating each message as the smallest local edit that satisfies its
