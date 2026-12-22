@@ -530,7 +530,7 @@ def _code_names(fn):
 
 
 def _reach_parts(cls, method_names, skip=(), skip_files=(), texts=None, classes=None,
-                 attr_classes=()):
+                 attr_classes=(), parts_out=None):
     """(module_hash, digest) for subscenes `method_names` of scene class `cls`: what
     they reach (see the note above). `skip`: constant names left out, `skip_files`:
     files whose top-level code is left out (the snapshot key passes the sound settings,
@@ -538,7 +538,9 @@ def _reach_parts(cls, method_names, skip=(), skip_files=(), texts=None, classes=
     render.py can find the sound effects a subscene names. `classes`: a list to receive
     every project class reached. `attr_classes`: classes whose methods an attribute
     call may also resolve to, from any reached code -- for a subscene looked at alone
-    that calls methods on objects an EARLIER subscene built (`self.pie.fan_all`)."""
+    that calls methods on objects an EARLIER subscene built (`self.pie.fan_all`).
+    `parts_out`: a dict to receive each hashed name and its source or value (the
+    in-render key check, `_check_key_drift`)."""
     scene_file = os.path.realpath(inspect.getfile(cls))
     project_root = os.path.dirname(os.path.dirname(scene_file))
     roots = [os.path.realpath(_BPK_DIR), os.path.realpath(project_root)]
@@ -665,6 +667,9 @@ def _reach_parts(cls, method_names, skip=(), skip_files=(), texts=None, classes=
     if texts is not None:
         texts.extend(parts.values())
         texts.extend(_side_effects(f) for f in sorted(modules - skip_files))
+    if parts_out is not None:
+        parts_out.update(parts)
+        parts_out.update({f"whole:{f}": "hashed whole" for f in whole})
     return mh.hexdigest(), dh.hexdigest()
 
 
@@ -699,6 +704,29 @@ class BpkScene(Scene):
         sh, dg = self._prefix_key_parts(idx, names)
         return hashlib.md5(f"v{SNAPSHOT_VERSION}{sh}{dg}".encode()).hexdigest()
 
+    def _check_key_drift(self, idx, names):
+        """Warn once per render if a value the snapshot key reaches has CHANGED since
+        the render started. A later render computes that value fresh, so the snapshot
+        saved here will never load (every later render misses it). The usual cause is
+        a module-level variable filled in at run time (a cache): keep such a cache in
+        functools.lru_cache instead. (Bit us 2026-12-21, minesweeper 01: infinite_board.py's
+        _DATA and _TILES made every snapshot of the scene miss.)"""
+        if self._key_drift_told:
+            return
+        audio_files, audio_names = _audio_only(self._dependency_files())
+        now = {}
+        _reach_parts(type(self), ["setup_scene"] + list(names[: idx + 1]),
+                     skip=audio_names, skip_files=audio_files, parts_out=now)
+        start = self._reach_at_start
+        changed = sorted(k for k, v in now.items() if k in start and start[k] != v)
+        changed += sorted(k for k in now if k not in start and k.startswith("whole:"))
+        if changed:
+            self._key_drift_told = True
+            print(f"[bpk] WARNING: snapshot key changed DURING this render (at "
+                  f"{_letter(idx)}): {', '.join(changed)}. Snapshots saved by this render "
+                  "will never load. A module-level value filled in at run time is the "
+                  "usual cause: cache it with functools.lru_cache instead.")
+
     def _prefix_key_parts(self, idx, names):
         """(module_hash, digest) — the two non-version key terms, exposed so a snapshot MISS
         can report WHICH one changed: what setup_scene + subscenes 0..idx REACH
@@ -727,6 +755,7 @@ class BpkScene(Scene):
         return os.path.join(SNAPSHOT_DIR, f"{type(self).__name__}_{_letter(idx)}.pkl")
 
     def _save_snapshot(self, idx, names):
+        self._check_key_drift(idx, names)
         user_keys = set(self.__dict__) - self._baseline_keys - _NEVER_PICKLE
         sh, dg = self._prefix_key_parts(idx, names)   # stored too, so a later miss says which changed
         bundle = {
@@ -832,6 +861,11 @@ class BpkScene(Scene):
         self._sfx_still = False
         self._in_setup_scene = False
         self._sfx_cues = []
+        # what the snapshot key reaches as a FRESH process sees it, before anything
+        # runs: a save whose key differs from this can never be loaded (_check_key_drift)
+        self._reach_at_start, self._key_drift_told = {}, False
+        _reach_parts(type(self), ["setup_scene"] + list(_ordered_subscenes(type(self))),
+                     parts_out=self._reach_at_start)
         self._baseline_keys = set(self.__dict__.keys())
         names = _ordered_subscenes(type(self))
         target = os.environ.get("SUBSCENE", "")

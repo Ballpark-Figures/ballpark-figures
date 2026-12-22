@@ -2348,6 +2348,16 @@ they are working in it. Treat each one as touching their session, not as a free 
     covered since 2026-11-09 (`render` drops the snapshots it made stale, see the skip
     bullets above), and a cache read at import is covered through the constants beats
     read.
+- **NO MODULE-LEVEL VARIABLE THAT FILLS IN DURING A RENDER, in anything a scene imports.**
+  The key hashes the VALUE of every module constant a beat reaches, so a cache kept as
+  `_DATA = None` and filled on first use gives the key one value when the beat SAVES its
+  snapshot and another when the next render LOADS it: every snapshot of the scene misses,
+  every time. Cache with `functools.lru_cache` on the loading function instead. `scene.py`
+  now catches this (`_check_key_drift`): a save whose key differs from the one computed
+  when the render started prints `[bpk] WARNING: snapshot key changed DURING this render`
+  with the names that changed. Treat that line as a bug to fix, not noise. (Bit us
+  2026-12-21, minesweeper 01: `infinite_board.py`'s `_DATA` and `_TILES` made every load
+  of the scene miss.)
 - **SOUND SETTINGS LIVE IN A FILE NAMED `sounds.py`, WHICH THE SNAPSHOT KEY LEAVES OUT**
   (2026-11-05, `scene.AUDIO_ONLY_FILE`). A sound cannot change a frame, yet with the
   gains and peaks in `config.py` every retuned sound threw away every snapshot of every
