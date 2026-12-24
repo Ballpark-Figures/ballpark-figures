@@ -18,6 +18,10 @@ analytics/
 # secrets). Not a video; see notion/README.md.
 notion/
 
+# Datasets collected before their video exists — its own PRIVATE git repo.
+# See datasets/CLAUDE.md.
+datasets/
+
 # Channel website — its own git repo, same as the sub-repos above.
 website/
 
