@@ -1,8 +1,8 @@
 {
   "folders": [
     { "path": "mastermind", "name": "mastermind" },
-    { "path": "bpkfigures", "name": "bpkfigures (shared)" },
-    { "path": "../dotclaude", "name": "dotclaude (private)" }
+    { "path": "../bpkfigures", "name": "bpkfigures (shared)" },
+    { "path": "../../dotclaude", "name": "dotclaude (private)" }
   ],
   "settings": {
     "files.exclude": {
