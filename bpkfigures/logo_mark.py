@@ -1,6 +1,6 @@
 """The channel logo (the donut) as flat 2D shapes, for use in any scene, and the one
-place its geometry and colours live (the umbrella's `logo.py` renders the logo PNGs
-from it).
+place its geometry and colours live (the umbrella's `logos/logo.py` renders the logo
+PNGs from it, into `logos/png/`).
 
     from bpkfigures.logo_mark import corner_logo
     self.add(corner_logo("navy"))       # top-left corner of a thumbnail

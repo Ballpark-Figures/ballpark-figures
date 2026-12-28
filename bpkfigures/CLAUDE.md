@@ -612,8 +612,10 @@ traceable to the user's OWN computations, never re-derived by the agent.
   (with every non-video repo), published in `finished/`, not begun in `not-started/`, each
   with its `.code-workspace` beside it. So a video's path is NOT always
   `<umbrella>/<name>`, and nothing may reach another repo or the tooling by a fixed
-  number of `../`. The private notes ("Umbrella folders") say which list and scripts
-  manage it; move a video with `/move-video`.
+  number of `../` or `parents[N]`: Python code uses `bpkfigures.paths` (`repo("analytics")`,
+  `UMBRELLA / "logos"`). The private notes ("Umbrella folders") say which list and scripts
+  manage it; move a video with `/move-video`. The channel logos (scripts and PNGs) are in
+  the umbrella's `logos/` folder.
 - Each video has TWO sides — know which one a file belongs to:
   - `math/` — the DATA/COMPUTATION pipeline: `math/data/` (source data, solver
     outputs, datasets, wordlists — tracked + synced), `math/notebooks/` (Jupyter),
@@ -1998,11 +2000,12 @@ graphic goes straight into DaVinci.
   Insignificant Figures logo top left: `bpkfigures.bonus_thumbnail.bonus_thumbnail`, in
   the bonus tree's `scenes/99thumbnails.py`; the frame is picked from
   `bonus_thumbnail.contact_sheet` (wheel-of-fortune is the reference). Its logo is a flat, top-down version of the Ballpark Figures
-  donut, `insignificant_logo.py` beside `logo.py` at the umbrella root
-  (`manim -s -qk insignificant_logo.py Logo LogoNavy`), importing every colour and
-  dimension from `logo.py`. **Its PNGs go WITH THE CURRENT LOGO's render, in `media/images/logo/`**
-  (`insignificant_logo.png`, `insignificant_logo_navy.png` — light blue and navy
-  swapped). `old_logo.png` at the root is the RETIRED all-navy logo, not "the old one".
+  donut, `insignificant_logo.py` beside `logo.py` in the umbrella's **`logos/`** folder
+  (2026-12-28; it was the umbrella root), importing every colour and dimension from
+  `logo.py`. **The finished PNGs of both logos are COMMITTED in `logos/png/`**
+  (`logo.png`, `logo_navy.png`, `insignificant_logo.png`, `insignificant_logo_navy.png`, and
+  the `_navy_black_net` versions); `logos/README.md` says how to re-render them.
+  `logos/old_logo.png` is the RETIRED all-navy logo, not "the old one".
 - **The bonus video is RECORDED SEGMENTS plus those stills — no voiceover-driven
   animation.** Segments live in `bonus/footage/`, named so that NAME ORDER IS PLAY
   ORDER (`A_intro.mov`, `B_wordle.mov`, ...); the clips are gitignored, only the
