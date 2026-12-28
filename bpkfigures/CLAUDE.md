@@ -1241,6 +1241,22 @@ piece slotted into a pipeline: it is not done until it will fit where it returns
   timeline does not have. The user caught both.)
 
 ## Long-running jobs (agent)
+- **BEFORE STARTING ANYTHING HEAVY ON A MACHINE, LOOK AT WHAT IS ALREADY RUNNING THERE**
+  (the user's rule, 2026-12-28). A build, a solve, a timing run, a table generation: first
+  list the busy processes and the free memory and swap on THAT machine (`ps -eo
+  pid,ppid,etime,pcpu,rss,args --sort=-pcpu` and `free -g` on Linux; `ps -Ao ... -r` and
+  `memory_pressure` on a Mac), and say what you found. If something else is using the
+  cores or the memory, tell the user and ask before starting; never start beside it.
+  Checking the machine's SIZE (cores, RAM) is not this check.
+  - **A timing taken beside another job is not a timing.** Never report one without saying
+    what else was running; better, do not take it.
+  - The tell: you are about to start a job on a machine, and the last thing you looked at
+    there was its specs.
+  - (Bit us 2026-12-28, cubing: the agent checked the WSL desktop's cores, RAM and AVX2,
+    then ran an FMC timing sample and a 21 GiB vcube table build beside a march-madness
+    `kth.py` run with 16 workers that had been going for two days. The timing was
+    reported as vcube's speed, the build pushed the machine into swap and slowed the
+    user's run, and one `ps` would have shown it.)
 - **THE USER RUNS THE COMPUTATIONS — build the machinery, hand over the command, whatever
   you estimate it will cost.** The agent writes the primitives, the gate and the search,
   runs at most a bare CORRECTNESS smoke test (a check script, a toy input), and stops. This
