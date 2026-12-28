@@ -1,8 +1,8 @@
 {
   "folders": [
     { "path": "wordle", "name": "wordle" },
-    { "path": "bpkfigures", "name": "bpkfigures (shared)" },
-    { "path": "../dotclaude", "name": "dotclaude (private)" }
+    { "path": "../bpkfigures", "name": "bpkfigures (shared)" },
+    { "path": "../../dotclaude", "name": "dotclaude (private)" }
   ],
   "settings": {
     "python.defaultInterpreterPath": "${workspaceFolder:wordle}/.venv/bin/python",
