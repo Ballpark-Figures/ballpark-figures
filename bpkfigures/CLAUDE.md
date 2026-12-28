@@ -594,6 +594,12 @@ traceable to the user's OWN computations, never re-derived by the agent.
 ## Repo layout
 - `Ballpark-Figures/` umbrella repo: one sub-project per video plus the shared
   `bpkfigures/` package; each video is its own nested git repo.
+- **Videos sit in three places** (2026-12-28): in progress at the umbrella's top level
+  (with every non-video repo), published in `finished/`, not begun in `not-started/`, each
+  with its `.code-workspace` beside it. So a video's path is NOT always
+  `<umbrella>/<name>`, and nothing may reach another repo or the tooling by a fixed
+  number of `../`. The private notes ("Umbrella folders") say which list and scripts
+  manage it; move a video with `/move-video`.
 - Each video has TWO sides — know which one a file belongs to:
   - `math/` — the DATA/COMPUTATION pipeline: `math/data/` (source data, solver
     outputs, datasets, wordlists — tracked + synced), `math/notebooks/` (Jupyter),
