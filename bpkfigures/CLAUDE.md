@@ -1137,6 +1137,19 @@ completely wrong conclusion from a working program:
   the agent called the method sound at the top, "the players who can change the result".
   NBA birthplaces then showed it calls ~16% of foreign-born players domestic, and those
   players could change the result too.)
+- **"RUNNING" MEANS COMPUTING, AND THE CLAIM COMES WITH ITS CPU.** A process existing,
+  or having its working folder in a repo, is not a job running: terminals, `tail -F`
+  windows, idle notebook kernels, a suspended solver (`ps` state `T`) and a supervisor
+  waiting for a timer all look like that. Before telling the user a job is running, paused
+  or "keeps going", read each process's state, CPU percentage and accumulated CPU time
+  (`ps -o pid,stat,etime,time,%cpu,args`), say which job it is by its command line, and
+  quote those numbers in the same sentence. A job's own log or status file (its last line
+  and the time it was written) is the second witness. Never answer "is X running?" or
+  "do we need to restart Y?" from a process list alone. (Bit us 2026-12-28: the agent told
+  the user that the newer Mac's march-madness and jenga "runs keep going", from a list of
+  processes sitting in those folders. Nothing there was computing: two kbest runs had been
+  stopped with checkpoints since Dec 26 and the jenga solvers had been suspended for 12
+  days. The user had planned other jobs around it.)
 The shared failure is that all four were REAL measurements of something, just not of
 the thing being claimed. So: state the claim, state what varied and what was held
 fixed, and check the two match before the number reaches the user.
