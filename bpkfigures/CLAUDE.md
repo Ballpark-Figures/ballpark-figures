@@ -76,6 +76,20 @@ load wherever you're working. Video-specific rules live in that video's own
     line, and built it as the last subscene of scene 7 instead. It could have been
     done in scene 8 — show 7's final still as an image and move that up — and the
     user, asked, might have chosen either; they were not asked.)
+- **A CHANGED METHOD IS A DECISION FOR THE USER, ASKED AS ONE, BEFORE IT IS BUILT** (the user's
+  rule, 2026-12-25). When the method behind something the user designed or asked for is going to
+  change (an algorithm, the order work is done in, what a run is guaranteed to produce), tell
+  them plainly what changes, why, and what it costs, side by side with their way, and get their
+  OK before building it. A design sentence inside a plan, a status report or a question about
+  something else is not asking: the user must be able to see that a choice between methods is
+  being made, and say no to it.
+  - The tell: what you are about to build would answer "how does it work?" differently from how
+    the user would answer it.
+  - (Bit us 2026-12-25, march-madness's Final Four challenge generator: the user's design worked
+    in order of Final Four probability. The agent built probability BANDS instead
+    (strict order only between bands, enumeration order inside one), mentioned only as one line
+    of a design summary before four questions about stopping and space. The user learned it by
+    asking, and was left unsure the method could be justified.)
 - **A question followed only by automatic messages is restated in full** (the user's request and
   wording, 2026-12-05). When the agent's message ends on a question and, before the user types
   anything, background tasks finish or other automatic notices arrive, the next message that
